@@ -12,6 +12,6 @@ python-decouple==3.8
 sqlparse==0.6.0
 tzdata==2026.4
 whitenoise==6.12.0
-
+psycopg[binary]>=3.2,<4
 django-storages[s3]>=1.14
 boto3>=1.35
