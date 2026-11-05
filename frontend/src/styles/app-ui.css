@@ -1,0 +1,855 @@
+/* 📁 frontend/src/styles/app-ui.css
+   Shared UI layer para sa LAHAT ng panel (student, instructor, admin).
+   Naka-import ito PINAKAHULI sa App.jsx kaya nananalo ito sa user.css,
+   instructor.css at admin.css kapag pareho ang specificity.
+
+   Paano gumagana:
+   - Scale tokens (--space-*, --radius-*, --fs-*) na iisa para sa lahat ng role.
+   - Bawat shell ay nagma-map ng sariling tokens sa --ui-* (surface, text, accent…)
+     kaya iisang CSS lang ang kailangan para sa cards, tables, badges, skeletons,
+     empty states at focus rings — at sumusunod ito sa light/dark theme at sa
+     department accent (dept-theme.css) nang kusa.
+   - Walang bagong hard-coded na kulay maliban sa puti/itim na pang-mix. */
+
+/* ══════════════════════════════════════════════════════════════════════════
+   1. SCALE TOKENS
+   ══════════════════════════════════════════════════════════════════════════ */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  --fs-2xs: 11px;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 18px;
+  --fs-2xl: 22px;
+
+  /* Iisang radius para sa lahat ng role (dati: 8/12 sa admin+instructor, 10/14 sa student) */
+  --user-radius: var(--radius-md);
+  --user-radius-lg: var(--radius-lg);
+  --inst-radius: var(--radius-md);
+  --inst-radius-lg: var(--radius-lg);
+  --admin-radius: var(--radius-md);
+  --admin-radius-lg: var(--radius-lg);
+
+  --topbar-h: 64px;
+  --content-max: 1320px;
+  --ui-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* ── Role → shared tokens ─────────────────────────────────────────────────── */
+.user-shell,
+.exam-shell {
+  --ui-bg: var(--user-bg);
+  --ui-surface: var(--user-surface);
+  --ui-border: var(--user-border);
+  --ui-border-strong: var(--user-border-dark);
+  --ui-text: var(--user-text);
+  --ui-text-sub: var(--user-text-sub);
+  --ui-text-muted: var(--user-text-muted);
+  --ui-accent: var(--user-accent);
+  --ui-accent-soft: var(--user-accent-soft);
+  --ui-accent-mid: var(--user-accent-mid);
+  --ui-danger: var(--user-danger);
+  --ui-danger-soft: var(--user-danger-soft);
+  --ui-shadow: var(--user-shadow);
+  --ui-shadow-md: var(--user-shadow-md);
+  --ui-shadow-lg: var(--user-shadow-lg);
+}
+.inst-shell {
+  --ui-bg: var(--inst-bg);
+  --ui-surface: var(--inst-surface);
+  --ui-border: var(--inst-border);
+  --ui-border-strong: var(--inst-border-dark);
+  --ui-text: var(--inst-text);
+  --ui-text-sub: var(--inst-text-sub);
+  --ui-text-muted: var(--inst-text-muted);
+  --ui-accent: var(--inst-accent);
+  --ui-accent-soft: var(--inst-accent-soft);
+  --ui-accent-mid: var(--inst-accent-mid);
+  --ui-danger: var(--inst-danger);
+  --ui-danger-soft: var(--inst-danger-bg);
+  --ui-shadow: var(--inst-shadow);
+  --ui-shadow-md: var(--inst-shadow-md);
+  --ui-shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.18);
+}
+.admin-shell {
+  --ui-bg: var(--admin-bg);
+  --ui-surface: var(--admin-surface);
+  --ui-border: var(--admin-border);
+  --ui-border-strong: var(--admin-border-dark);
+  --ui-text: var(--admin-text);
+  --ui-text-sub: var(--admin-text-sub);
+  --ui-text-muted: var(--admin-text-muted);
+  --ui-accent: var(--admin-accent);
+  --ui-accent-soft: var(--admin-accent-soft);
+  --ui-accent-mid: var(--admin-accent-mid);
+  --ui-danger: var(--admin-danger);
+  --ui-danger-soft: var(--admin-danger-bg);
+  --ui-shadow: var(--admin-shadow);
+  --ui-shadow-md: var(--admin-shadow-md);
+  --ui-shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.18);
+}
+[data-theme="dark"] .inst-shell,
+[data-theme="dark"] .admin-shell { --ui-shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.6); }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   2. BASE / TYPOGRAPHY
+   ══════════════════════════════════════════════════════════════════════════ */
+.user-shell,
+.inst-shell,
+.admin-shell {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
+}
+.user-shell *,
+.inst-shell *,
+.admin-shell * { box-sizing: border-box; }
+
+/* Mas malinaw na selection color sa parehong theme */
+.user-shell ::selection,
+.inst-shell ::selection,
+.admin-shell ::selection { background: var(--ui-accent-mid); }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   3. FOCUS — kitang-kita kapag keyboard ang gamit (hindi lumalabas sa mouse click)
+   ══════════════════════════════════════════════════════════════════════════ */
+:is(.user-shell, .inst-shell, .admin-shell, .exam-shell, .inst-modal-backdrop)
+  :is(a, button, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--ui-accent, #2563eb);
+  outline-offset: 2px;
+}
+/* Sa navy na footer ng sidebar: puting ring para kita */
+:is(.user-sidebar-footer, .inst-sidebar-footer, .sidebar-footer) :focus-visible {
+  outline-color: var(--nav-on-deep) !important;
+}
+/* Inputs: may sarili nang box-shadow ring; tiyaking may outline pa rin kung wala */
+:is(.user-shell, .inst-shell, .admin-shell) :is(input, select, textarea):focus-visible:not([class]) {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   4. SIDEBAR (lahat ng role)
+   ══════════════════════════════════════════════════════════════════════════ */
+.user-sidebar,
+.inst-sidebar,
+.admin-sidebar {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.user-nav-item,
+.inst-nav-item,
+.sidebar-nav-item {
+  position: relative;
+  min-height: 38px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+/* Active marker — maliit na bar sa kaliwa, accent ng role/department */
+.user-nav-item.active::before,
+.inst-nav-item.active::before,
+.sidebar-nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: currentColor;
+}
+
+/* EduAssess logo sa sidebar brand (pinapalitan ang dating colored square + icon).
+   Mas mataas ang specificity para manalo sa dept-theme.css / cit.css. */
+.user-shell .user-brand-icon.brand-logo,
+.inst-shell .inst-brand-icon.brand-logo,
+.admin-shell .sidebar-brand-icon.brand-logo {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  flex-shrink: 0;
+}
+.brand-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(15, 30, 70, 0.18));
+  user-select: none;
+}
+
+/* Clickable na pangalan sa footer (button na ngayon, para ma-tab) */
+.user-info,
+.inst-user-info,
+.sidebar-user-info {
+  background: none;
+  border: 0;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.user-info:hover .user-name,
+.inst-user-info:hover .inst-user-name,
+.sidebar-user-info:hover .sidebar-user-name { text-decoration: underline; text-underline-offset: 2px; }
+
+.user-logout-btn,
+.inst-logout-btn,
+.sidebar-logout-btn {
+  width: 32px;
+  height: 32px;
+  justify-content: center;
+  border-radius: 8px;
+}
+.user-logout-btn:hover,
+.inst-logout-btn:hover,
+.sidebar-logout-btn:hover { background: var(--nav-on-deep-line); }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   5. TOPBAR + PAGE CONTENT
+   ══════════════════════════════════════════════════════════════════════════ */
+.user-topbar,
+.inst-topbar,
+.admin-topbar {
+  height: auto;
+  min-height: var(--topbar-h);
+  padding: 10px 28px;
+  gap: var(--space-4);
+  background: color-mix(in srgb, var(--ui-surface) 90%, transparent);
+  -webkit-backdrop-filter: saturate(1.5) blur(10px);
+  backdrop-filter: saturate(1.5) blur(10px);
+}
+.user-topbar-left,
+.inst-topbar-left,
+.topbar-left { min-width: 0; }
+
+.user-topbar-left h1,
+.inst-topbar-left h1,
+.topbar-left h1 {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.3px;
+  color: var(--ui-text);
+}
+.user-topbar-left p,
+.inst-topbar-left p,
+.topbar-left p {
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  margin-top: 2px;
+  color: var(--ui-text-sub);
+}
+.user-topbar-right,
+.inst-topbar-right,
+.topbar-right { flex-wrap: nowrap; flex-shrink: 0; justify-content: flex-end; }
+
+.user-topbar-badge,
+.inst-topbar-badge,
+.topbar-badge { white-space: nowrap; border-radius: var(--radius-pill); }
+
+.user-content,
+.inst-content,
+.admin-content {
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+}
+
+/* Page header sa loob ng content (instructor/admin) */
+.inst-page-header h2,
+.page-header h2 { font-size: var(--fs-2xl); line-height: 1.25; }
+.inst-page-header p,
+.page-header p { line-height: 1.5; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   6. CARDS
+   ══════════════════════════════════════════════════════════════════════════ */
+.user-card,
+.inst-card,
+.admin-card { border-radius: var(--radius-lg); }
+
+.user-card-header,
+.inst-card-header,
+.admin-card-header {
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: 16px 22px;
+}
+.user-card-header h3,
+.inst-card-header h3,
+.admin-card-header h3 { font-size: 15px; line-height: 1.35; letter-spacing: -0.2px; }
+.user-card-header p,
+.inst-card-header p,
+.admin-card-header p { font-size: var(--fs-xs); line-height: 1.45; color: var(--ui-text-sub); }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   7. STAT CARDS (dashboards)
+   ══════════════════════════════════════════════════════════════════════════ */
+.user-stat-card,
+.inst-stat-card,
+.stat-card {
+  position: relative;
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  gap: 10px;
+  transition: box-shadow 0.2s var(--ui-ease), border-color 0.2s var(--ui-ease), transform 0.2s var(--ui-ease);
+}
+.user-stat-card:hover,
+.inst-stat-card:hover,
+.stat-card:hover {
+  border-color: var(--ui-border-strong);
+  box-shadow: var(--ui-shadow-md);
+}
+
+.user-stat-label,
+.inst-stat-label,
+.stat-card-label {
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  line-height: 1.3;
+  color: var(--ui-text-sub);
+}
+.user-stat-icon,
+.inst-stat-icon,
+.stat-card-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.user-stat-icon svg,
+.inst-stat-icon svg,
+.stat-card-icon svg { width: 17px; height: 17px; }
+
+.user-stat-value,
+.inst-stat-value,
+.stat-card-value {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-text);
+}
+.user-stat-sub,
+.inst-stat-sub,
+.stat-card-sub { font-size: var(--fs-xs); color: var(--ui-text-muted); }
+.user-stat-head { margin-bottom: 10px; gap: 8px; }
+.inst-stat-header,
+.stat-card-header { gap: 8px; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   8. TABLES — naka-wrap sa .table-scroll para mag-scroll sa loob, hindi ang page
+   ══════════════════════════════════════════════════════════════════════════ */
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+/* I-undo ang lumang "display:block" na mobile hack ng student table kapag naka-wrap na */
+.table-scroll > .user-table { display: table; white-space: normal; overflow: visible; }
+
+.user-table th,
+.inst-table th,
+.admin-table th {
+  white-space: nowrap;
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.6px;
+  padding: 11px 16px;
+  color: var(--ui-text-sub);
+}
+.user-table td,
+.inst-table td,
+.admin-table td {
+  padding: 12px 16px;
+  line-height: 1.45;
+}
+.user-table tbody tr,
+.inst-table tbody tr,
+.admin-table tbody tr { transition: background 0.12s; }
+.user-table tr:hover td,
+.inst-table tr:hover td,
+.admin-table tr:hover td {
+  background: color-mix(in srgb, var(--ui-accent) 4%, var(--ui-surface));
+}
+
+/* Mahabang text column (hal. tanong) — hindi papayag na maging masyadong makitid */
+.user-table .col-text,
+.inst-table .col-text,
+.admin-table .col-text { min-width: 280px; }
+.col-actions { width: 1%; white-space: nowrap; }
+.row-actions { display: flex; gap: 6px; flex-wrap: nowrap; }
+.inst-btn-icon.danger,
+.admin-shell .btn-icon.danger { color: var(--ui-danger); }
+.inst-btn-icon.danger:hover,
+.admin-shell .btn-icon.danger:hover { background: var(--ui-danger-soft); border-color: color-mix(in srgb, var(--ui-danger) 35%, transparent); color: var(--ui-danger); }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   9. BADGES
+   ══════════════════════════════════════════════════════════════════════════ */
+.u-badge,
+.inst-badge,
+.admin-shell .badge {
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   10. BUTTONS — accent-based hover (sumusunod sa department accent, hindi na
+       nakapako sa iisang blue/purple)
+   ══════════════════════════════════════════════════════════════════════════ */
+.inst-btn,
+.admin-shell .btn,
+.exam-btn,
+.exam-sel-btn,
+.module-btn {
+  min-height: 36px;
+  justify-content: center;
+  line-height: 1.2;
+  transition: background 0.15s, box-shadow 0.15s, border-color 0.15s, color 0.15s, transform 0.08s;
+}
+.inst-btn-sm,
+.admin-shell .btn-sm { min-height: 30px; }
+
+.inst-btn:active:not(:disabled),
+.admin-shell .btn:active:not(:disabled),
+.exam-btn:active:not(:disabled),
+.exam-sel-btn:active:not(:disabled),
+.module-btn:active:not(:disabled) { transform: translateY(1px); }
+
+.inst-btn:disabled,
+.admin-shell .btn:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+
+.inst-btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--inst-accent) 86%, #000);
+  box-shadow: 0 4px 12px var(--inst-accent-mid);
+}
+.admin-shell .btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--admin-accent) 86%, #000);
+  box-shadow: 0 4px 12px var(--admin-accent-mid);
+}
+.exam-btn-primary:hover:not(:disabled),
+.exam-sel-btn.green:hover:not(:disabled),
+.module-btn.green:hover:not(:disabled) { background: color-mix(in srgb, var(--user-accent) 86%, #000); }
+.exam-btn-submit:hover:not(:disabled),
+.exam-sel-btn.blue:hover:not(:disabled),
+.module-btn.blue:hover:not(:disabled) { background: color-mix(in srgb, var(--user-blue) 86%, #000); }
+.exam-sel-btn.purple:hover:not(:disabled),
+.module-btn.purple:hover:not(:disabled) { background: color-mix(in srgb, var(--user-purple) 86%, #000); }
+
+/* Instructor Modules page ay gumagamit ng admin .btn classes — sundan ang instructor/department accent */
+.inst-shell .btn { min-height: 36px; justify-content: center; }
+.inst-shell .btn-primary { background: var(--inst-accent); border-color: var(--inst-accent); color: #fff; }
+.inst-shell .btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--inst-accent) 86%, #000);
+  box-shadow: 0 4px 12px var(--inst-accent-mid);
+}
+.inst-shell .badge-purple { background: var(--inst-purple-soft); color: var(--inst-purple); }
+
+.inst-btn-icon,
+.admin-shell .btn-icon {
+  min-width: 32px;
+  min-height: 32px;
+  justify-content: center;
+}
+
+/* Search inputs: kita ang focus */
+.inst-search:focus-within,
+.search-bar:focus-within {
+  border-color: var(--ui-accent);
+  box-shadow: 0 0 0 3px var(--ui-accent-soft);
+}
+.inst-search,
+.search-bar { max-width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   11. EMPTY STATES
+   ══════════════════════════════════════════════════════════════════════════ */
+.inst-empty,
+.empty-state,
+.ui-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--ui-text-sub);
+}
+.inst-empty > svg,
+.empty-state > svg,
+.ui-empty-icon {
+  width: 52px;
+  height: 52px;
+  padding: 14px;
+  margin: 0 0 8px;
+  border-radius: 50%;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent);
+  opacity: 1;
+  flex-shrink: 0;
+}
+.ui-empty-icon { display: inline-flex; align-items: center; justify-content: center; }
+.ui-empty-icon svg { width: 24px; height: 24px; }
+.ui-empty-title { margin: 0; font-size: var(--fs-md); font-weight: 700; color: var(--ui-text); }
+.inst-empty p,
+.empty-state p,
+.ui-empty-text { margin: 0; font-size: var(--fs-sm); line-height: 1.55; max-width: 44ch; color: var(--ui-text-sub); }
+.ui-empty-action { margin-top: 10px; }
+.ui-empty.compact { padding: 28px 16px; }
+
+/* Empty row sa loob ng table */
+.ui-table-empty td { padding: 0 !important; }
+.ui-table-empty:hover td { background: transparent !important; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   12. LOADING — skeletons + spinner
+   ══════════════════════════════════════════════════════════════════════════ */
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+@keyframes ui-shimmer {
+  0%   { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+/* Ginagamit ng <Loader2 className="animate-spin" /> sa ilang page (walang Tailwind) */
+.animate-spin { animation: ui-spin 0.9s linear infinite; }
+
+.ui-spinner {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--ui-border, currentColor);
+  border-top-color: var(--ui-accent, currentColor);
+  animation: ui-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+.ui-spinner.lg { width: 28px; height: 28px; border-width: 3px; }
+
+.ui-skel {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--ui-border) 0%,
+    color-mix(in srgb, var(--ui-border) 40%, var(--ui-surface)) 50%,
+    var(--ui-border) 100%
+  );
+  background-size: 200% 100%;
+  animation: ui-shimmer 1.4s ease-in-out infinite;
+}
+.ui-skel-line { height: 12px; }
+.ui-skel-title { height: 16px; width: 40%; }
+.ui-skel-value { height: 28px; width: 46%; margin: 12px 0 10px; border-radius: 8px; }
+.ui-skel-icon { width: 36px; height: 36px; border-radius: 10px; }
+.ui-skel-avatar { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; }
+
+.ui-skel-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.ui-skel-card {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--ui-shadow);
+  padding: 18px 20px;
+  overflow: hidden;
+}
+.ui-skel-card + .ui-skel-card { margin-top: 20px; }
+.ui-skel-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--ui-border);
+}
+.ui-skel-row:last-child { border-bottom: 0; }
+.ui-skel-head { display: flex; justify-content: space-between; align-items: center; }
+
+.ui-inline-loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 20px;
+  font-size: var(--fs-sm);
+  color: var(--ui-text-sub);
+}
+.ui-inline-loader.fill { min-height: 60vh; flex-direction: column; }
+
+.ui-sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0);
+  white-space: nowrap; border: 0;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   13. ALERTS (error banners)
+   ══════════════════════════════════════════════════════════════════════════ */
+.ui-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.ui-alert-error {
+  background: var(--ui-danger-soft);
+  border: 1px solid color-mix(in srgb, var(--ui-danger) 35%, transparent);
+  color: var(--ui-danger);
+}
+.ui-alert svg { flex-shrink: 0; margin-top: 2px; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   14. MODALS (instructor modal ay ginagamit din ng exam page at admin)
+   ══════════════════════════════════════════════════════════════════════════ */
+.inst-modal-backdrop {
+  background: rgba(10, 14, 26, 0.5);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: ui-fade 0.15s ease;
+}
+.inst-modal {
+  border: 1px solid var(--inst-border);
+  border-radius: var(--radius-lg);
+  animation: ui-pop 0.18s var(--ui-ease);
+}
+[data-theme="dark"] .inst-modal { box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6); }
+.inst-modal-footer { flex-wrap: wrap; }
+@keyframes ui-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ui-pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   15. MOBILE DRAWER — instructor + admin (kapareho ng student, user-responsive.css)
+   ══════════════════════════════════════════════════════════════════════════ */
+.shell-menu-btn,
+.shell-sidebar-close,
+.shell-backdrop { display: none; }
+
+.inst-main,
+.admin-main,
+.user-main { min-width: 0; }
+.inst-two-col > *,
+.two-col > *,
+.three-col > *,
+.inst-three-col > * { min-width: 0; }
+
+@media (max-width: 1100px) {
+  .ui-skel-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .shell-menu-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 120;
+    width: 40px;
+    height: 40px;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--radius-md);
+    color: var(--ui-text);
+    box-shadow: var(--ui-shadow);
+    cursor: pointer;
+  }
+
+  .inst-sidebar,
+  .admin-sidebar {
+    width: min(280px, 86vw);
+    z-index: 140;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, visibility 0s linear 0.25s;
+  }
+  .inst-sidebar.open,
+  .admin-sidebar.open {
+    transform: translateX(0);
+    visibility: visible;
+    box-shadow: var(--ui-shadow-lg);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, visibility 0s;
+  }
+
+  .shell-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 130;
+    background: rgba(10, 14, 26, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .shell-backdrop.show { opacity: 1; pointer-events: auto; }
+
+  .shell-sidebar-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: none;
+    border: none;
+    border-radius: 8px;
+    color: var(--ui-text-muted);
+    cursor: pointer;
+  }
+  .shell-sidebar-close:hover { background: var(--ui-accent-soft); color: var(--ui-text); }
+  .theme-toggle + .shell-sidebar-close { margin-left: 0; }
+
+  .inst-nav-item,
+  .sidebar-nav-item { padding-top: 11px; padding-bottom: 11px; }
+
+  .inst-main,
+  .admin-main { margin-left: 0; }
+
+  /* Espasyo sa kaliwa para sa hamburger button */
+  .inst-topbar,
+  .admin-topbar { padding: 10px 16px 10px 64px; }
+  .user-topbar { padding: 10px 16px 10px 64px; }
+  .inst-topbar-left,
+  .topbar-left { flex: 1; min-width: 0; }
+  .inst-topbar-left h1,
+  .topbar-left h1,
+  .inst-topbar-left p,
+  .topbar-left p {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .inst-three-col,
+  .three-col { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .inst-content,
+  .admin-content,
+  .user-content { padding: 16px; }
+
+  .inst-card-header,
+  .admin-card-header { padding: 14px 16px; }
+  .inst-card-body,
+  .admin-card-body { padding: 16px; }
+
+  .inst-stats-grid,
+  .stats-grid,
+  .user-stats-grid,
+  .ui-skel-stats { gap: 12px; margin-bottom: 16px; }
+  .inst-two-col,
+  .two-col { gap: 16px; }
+
+  /* Mahahabang topbar actions: bumaba sa ilalim ng title */
+  .inst-topbar,
+  .admin-topbar,
+  .user-topbar { flex-wrap: wrap; }
+  .inst-topbar-right,
+  .topbar-right,
+  .user-topbar-right { max-width: 100%; }
+  .inst-topbar-right:has(.inst-search, .inst-btn),
+  .topbar-right:has(.search-bar, .btn) { flex: 1 1 100%; justify-content: flex-start; }
+
+  .inst-search,
+  .search-bar { width: 100%; }
+  .inst-card-header .inst-search,
+  .admin-card-header .search-bar { flex: 1 1 100%; }
+
+  .inst-modal-backdrop { padding: 12px; align-items: flex-end; }
+  .inst-modal { max-height: 92vh; }
+  .inst-modal-header,
+  .inst-modal-body,
+  .inst-modal-footer { padding-left: 16px; padding-right: 16px; }
+
+  .user-table th, .inst-table th, .admin-table th,
+  .user-table td, .inst-table td, .admin-table td { padding-left: 12px; padding-right: 12px; }
+
+  /* Malalapad na table (5+ column): hayaang mag-scroll sa loob ng .table-scroll
+     kaysa durugin ang text sa makikitid na column */
+  .table-scroll > table:has(thead th:nth-child(5)) { min-width: 640px; }
+  .table-scroll > table:has(thead th:nth-child(7)) { min-width: 760px; }
+}
+
+@media (max-width: 480px) {
+  .inst-stat-card,
+  .stat-card,
+  .user-stat-card,
+  .ui-skel-card { padding: 14px; }
+  .inst-stat-value,
+  .stat-card-value,
+  .user-stat-value { font-size: 24px; }
+  .inst-stat-icon,
+  .stat-card-icon,
+  .user-stat-icon { width: 30px; height: 30px; }
+  .inst-stat-label,
+  .stat-card-label,
+  .user-stat-label { font-size: 10.5px; letter-spacing: 0.4px; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   16. REDUCED MOTION
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  .ui-skel { animation: none; }
+  .ui-spinner,
+  .animate-spin { animation-duration: 2s; }
+  .inst-modal,
+  .inst-modal-backdrop { animation: none; }
+  .quick-card:hover,
+  .module-card:hover,
+  .exam-sel-card:hover { transform: none; }
+}
+
+/* Skeleton helpers (Feedback.jsx) */
+.ui-skel-rows { padding: 4px 22px; }
+.ui-skel-card-head { padding: 18px 22px; border-bottom: 1px solid var(--ui-border); }
+.ui-skel-lines { flex: 1; display: grid; gap: 8px; }
+@media (max-width: 640px) {
+  .ui-skel-rows { padding: 4px 16px; }
+  .ui-skel-card-head { padding: 14px 16px; }
+}

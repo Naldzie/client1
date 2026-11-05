@@ -1,0 +1,70 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# EduAssess — Render Blueprint (100% free tier)
+#
+# Paano gamitin:
+#   Render > New > Blueprint > connect this repo > Apply
+#   (o: New > Web Service > repo, tapos kopyahin ang mga value sa ibaba)
+#
+# Ang mga naka-`sync: false` ay ipapakita sa iyo ng Render bilang form field
+# bago i-deploy. Punan ang mga naka-comment na halaga.
+# Tingnan ang DEPLOYMENT.md para sa hakbang-hakbang.
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  - type: web
+    name: eduassess-api
+    runtime: python
+    rootDir: backend          # nasa rootDir na ang manage.py at config/
+    plan: free
+    autoDeploy: true          # i-deploy ulit kapag may push sa main branch
+
+    # migrate muna bago mag-serve para agad lumitaw ang bagong LoginAttempt table
+    buildCommand: pip install -r requirements.txt && python manage.py migrate
+    startCommand: gunicorn config.wsgi:application --log-file -
+    healthCheckPath: /admin/login/
+
+    envVars:
+      # ── Required ──────────────────────────────────────────────────────────
+      - key: DEBUG
+        value: "False"
+
+      # Ito ang magiging Django SECRET_KEY ng production (huwag na ibahin)
+      - key: SECRET_KEY
+        generateValue: true
+
+      # Neon / Supabase / Render Postgres connection string.
+      # Kailangan ng `?sslmode=require` sa dulo kung Neon ang gamit.
+      #   NeON:  postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+
+      # Ang buong https://<vercel-app>.vercel.app (WALANG trailing slash).
+      # Ito rin ang ilalagay mo sa Vercel bilang VITE_API_URL + /api
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+
+      # ── Optional: file uploads (Review Modules / profile photos) ──────────
+      # Kapag walang laman ay sa Render disk lang (mawawala sa bawat redeploy).
+      # Sa production, gamitin ang Supabase Storage — README §4.
+      - key: S3_BUCKET_NAME
+        value: ""
+      - key: S3_ENDPOINT_URL
+        value: ""
+      - key: S3_ACCESS_KEY_ID
+        value: ""
+      - key: S3_SECRET_ACCESS_KEY
+        value: ""
+      - key: S3_REGION
+        value: ""
+
+      # ── Optional: email verification codes ────────────────────────────────
+      # Kapag walang laman, i-print lang ang code sa Render logs (hindi practical
+      # sa production kailangan ng Brevo — README §5).
+      - key: BREVO_API_KEY
+        value: ""
+      - key: BREVO_SENDER_EMAIL
+        value: ""
+
+      # ── Optional: hindi kailangan sa JWT auth, pero ligtas kung isama ─────
+      # - key: CSRF_TRUSTED_ORIGINS
+      #   sync: false

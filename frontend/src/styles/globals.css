@@ -1,0 +1,231 @@
+/* 📁 frontend/src/styles/globals.css */
+
+@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=IBM+Plex+Sans:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Mono:wght@500&display=swap');
+
+:root {
+  /* Color */
+  --ink: #12172E;
+  --navy: #1E2A78;
+  --navy-deep: #0F1650;
+  --blue: #2F5AF5;
+  --blue-light: #EAF0FF;
+  --violet: #7C4DFF;
+  --violet-light: #F1ECFF;
+  --amber: #FFA726;
+  --amber-light: #FFF3E0;
+  --teal: #10B394;
+  --teal-light: #E3FBF5;
+  --coral: #FF5470;
+  --paper: #FFFFFF;
+  --paper-tint: #F6F8FF;
+  --line: #E4E7F5;
+  --slate: #5B6280;
+  --slate-light: #8B92AC;
+  /* Brass accent ng navbar (seal border + active underline). Dati ay
+     undefined kaya nagfa-fall back ito sa currentColor (dark ink) —
+     kapareho ng PRMSU gold na gamit sa AuthModal. */
+  --brass: #c4994d;
+
+  /* Type */
+  --font-serif: 'Newsreader', Georgia, serif;
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Layout */
+  --container-w: 1180px;
+
+  /* ── Navigation (sidebar) gradient ──────────────────────────────────────
+     White (itaas — brand + nav items, dark ang text) → navy (ibaba —
+     user footer, puti ang text). Iisang gradient para sa LAHAT ng role:
+     admin, instructor, student, at mga department shell. */
+  --nav-gradient: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #f9fbff 42%,
+    #eef3fd 56%,
+    #d7e1f6 66%,
+    #9db2dd 75%,
+    #4a69a6 83%,
+    #1e3a8a 90%,
+    #16305f 100%
+  );
+  --nav-deep:        #16305f; /* dulo ng gradient — footer block */
+  --nav-on-deep:     #ffffff;
+  --nav-on-deep-dim: rgba(255, 255, 255, 0.66);
+  --nav-on-deep-line: rgba(255, 255, 255, 0.16);
+}
+
+.container {
+  max-width: var(--container-w);
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+/* ── Anchor navigation ─────────────────────────────────────────────────────
+   Sticky ang navbar, kaya kailangan ng offset para hindi matakpan ng header
+   ang unang laman ng section kapag na-click ang nav link. Gagamitin ito ng
+   scrollIntoView() at ng native anchor jump. */
+section[id] {
+  scroll-margin-top: 88px;
+}
+
+@media (max-width: 640px) {
+  .container { padding: 0 20px; }
+}
+
+/* ---- Shared section chrome ---- */
+
+.section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 1rem;
+  color: var(--blue);
+  margin-bottom: 14px;
+}
+
+.section-label::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--blue);
+  display: inline-block;
+}
+
+.section-title {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(1.9rem, 3.4vw, 2.6rem);
+  line-height: 1.15;
+  color: var(--ink);
+  margin: 0 0 20px;
+  max-width: 20ch;
+}
+
+.section-rule {
+  width: 64px;
+  height: 3px;
+  background: var(--blue);
+  border-radius: 2px;
+  margin-bottom: 24px;
+}
+
+.body-text {
+  font-family: var(--font-sans);
+  font-size: 1.02rem;
+  line-height: 1.7;
+  color: var(--slate);
+  max-width: 62ch;
+}
+
+/* ---- Shared buttons ---- */
+
+.btn-primary,
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 13px 26px;
+  border-radius: 8px;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.btn-primary {
+  background: var(--blue);
+  color: #fff;
+  box-shadow: 0 10px 24px -8px rgba(47, 90, 245, 0.55);
+}
+.btn-primary:hover { background: var(--navy); transform: translateY(-1px); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line);
+}
+.btn-ghost:hover { border-color: var(--blue); color: var(--blue); }
+
+/* ---- Glossy 3D icon chip ---- */
+
+.icon-3d {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 22px;
+  flex-shrink: 0;
+}
+
+.icon-3d img,
+.icon-3d-fallback {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 8px 14px rgba(18, 23, 46, 0.2));
+  transition: transform 0.3s ease;
+}
+
+.icon-3d:hover img,
+.icon-3d:hover .icon-3d-fallback {
+  transform: translateY(-3px) scale(1.06) rotate(-4deg);
+}
+
+.icon-3d-fallback { color: var(--ink); }
+
+.icon-3d-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  z-index: 0;
+}
+
+.icon-3d-blue .icon-3d-glow   { background: radial-gradient(circle at 32% 28%, #FFFFFF 0%, rgba(255,255,255,0) 55%), var(--blue-light); }
+.icon-3d-violet .icon-3d-glow { background: radial-gradient(circle at 32% 28%, #FFFFFF 0%, rgba(255,255,255,0) 55%), var(--violet-light); }
+.icon-3d-amber .icon-3d-glow  { background: radial-gradient(circle at 32% 28%, #FFFFFF 0%, rgba(255,255,255,0) 55%), var(--amber-light); }
+.icon-3d-teal .icon-3d-glow   { background: radial-gradient(circle at 32% 28%, #FFFFFF 0%, rgba(255,255,255,0) 55%), var(--teal-light); }
+.icon-3d-coral .icon-3d-glow  { background: radial-gradient(circle at 32% 28%, #FFFFFF 0%, rgba(255,255,255,0) 55%), #FFE8EC; }
+
+/* ---- Glossy 3D card shell: layered shadow + top highlight + tilt on hover ---- */
+
+.card-glossy {
+  position: relative;
+  border-radius: 26px;
+  box-shadow:
+    0 2px 5px rgba(18, 23, 46, 0.05),
+    0 18px 36px -16px rgba(18, 23, 46, 0.22);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  overflow: hidden;
+}
+
+.card-glossy::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 8%; right: 8%;
+  height: 46%;
+  border-radius: 0 0 100% 100% / 0 0 60% 60%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0));
+  pointer-events: none;
+  z-index: 0;
+}
+
+.card-glossy:hover {
+  transform: perspective(900px) rotateX(2.5deg) rotateY(-2.5deg) translateY(-5px);
+  box-shadow:
+    0 4px 8px rgba(18, 23, 46, 0.07),
+    0 30px 56px -18px rgba(18, 23, 46, 0.32);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-3d:hover img,
+  .icon-3d:hover .icon-3d-fallback,
+  .card-glossy:hover {
+    transform: none;
+  }
+}

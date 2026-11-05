@@ -1,0 +1,22 @@
+# Backend
+backend/venv/
+backend/.env
+backend/**/__pycache__/
+backend/**/*.pyc
+backend/media/
+backend/staticfiles/
+backend/db.sqlite3
+backend/*.dump
+
+# Local test credentials (contains seeded account passwords)
+SEED_ACCOUNTS.md
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+
+# Editor/OS
+.vscode/
+.idea/
+.DS_Store

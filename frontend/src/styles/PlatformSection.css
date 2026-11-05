@@ -1,0 +1,94 @@
+/* 📁 frontend/src/styles/PlatformSection.css */
+
+.platform-section { padding: 90px 0; background: var(--paper); }
+
+.platform-row {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 70px;
+  align-items: start;
+}
+
+.platform-features { display: grid; gap: 26px; margin-top: 36px; }
+
+.feature-item { display: flex; gap: 16px; }
+
+.feature-icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  background: var(--blue-light);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.feature-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 1.8;
+}
+
+.feature-body h4 {
+  font-family: var(--font-sans);
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 4px;
+}
+.feature-body p {
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  color: var(--slate);
+  line-height: 1.55;
+  margin: 0;
+}
+
+.platform-visual {
+  background: linear-gradient(155deg, var(--navy) 0%, var(--navy-deep) 100%);
+  border-radius: 16px;
+  padding: 30px 28px;
+  color: #fff;
+}
+
+.pv-label {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1rem;
+  color: var(--amber);
+  margin-bottom: 12px;
+}
+
+.pv-divider { height: 1px; background: rgba(255,255,255,0.14); margin: 16px 0; }
+
+.pv-row {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  padding: 6px 0;
+}
+.pv-row span:first-child { color: rgba(255,255,255,0.55); }
+.pv-row span:last-child { color: #fff; font-weight: 500; text-align: right; }
+
+.pv-status { color: var(--teal) !important; }
+
+.pv-bar-wrap { margin-bottom: 16px; }
+.pv-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  color: rgba(255,255,255,0.6);
+  margin-bottom: 6px;
+}
+.pv-bar-track { height: 6px; background: rgba(255,255,255,0.12); border-radius: 3px; overflow: hidden; }
+.pv-bar-fill { height: 100%; background: var(--amber); border-radius: 3px; }
+
+@media (max-width: 860px) {
+  .platform-row { grid-template-columns: 1fr; gap: 44px; }
+}
+
+.feature-item { display: flex; gap: 16px; align-items: flex-start; }

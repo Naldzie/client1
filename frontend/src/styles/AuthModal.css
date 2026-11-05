@@ -1,0 +1,449 @@
+/* 📁 frontend/src/styles/AuthModal.css */
+
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@400;500;600&display=swap');
+
+:root {
+  --prmsu-navy: #0a1f44;
+  --prmsu-gold: #c4994d;
+  --prmsu-gold-pale: rgba(196, 153, 77, 0.12);
+  --text-dark: #1e293b;
+  --text-light: #64748b;
+  --border-subtle: #e2e8f0;
+}
+
+/* Fix: nothing in this modal had box-sizing:border-box, so every
+   width:100% + padding combo (container, inputs, buttons) was adding
+   the padding ON TOP of the set width — pushing elements past their
+   intended bounds and overflowing the screen. Scoped here instead of
+   touching global files. */
+.auth-enhanced-container,
+.auth-enhanced-container * {
+  box-sizing: border-box;
+}
+
+/* Backdrop */
+.auth-enhanced-backdrop {
+  position: fixed;
+  top: 0; left: 0; width: 100vw; height: 100vh;
+  background-color: rgba(10, 31, 68, 0.5) !important;
+  display: flex !important; justify-content: center !important; align-items: center !important;
+  z-index: 9999 !important;
+  backdrop-filter: blur(6px) !important;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+/* Container */
+.auth-enhanced-container {
+  background-color: #ffffff !important;
+  width: 100% !important;
+  max-width: 440px !important;
+  max-height: 95vh !important;
+  border-radius: 12px !important;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04) !important;
+  padding: 48px 40px !important;
+  position: relative !important;
+  border: 1px solid var(--border-subtle) !important;
+
+  /* Hiding Scrollbar */
+  overflow-y: auto !important;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+}
+
+@media (max-width: 480px) {
+  .auth-enhanced-container {
+    padding: 36px 22px !important;
+  }
+}
+
+.auth-enhanced-container::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+}
+
+/* Header */
+.modal-header.centered { text-align: center; margin-bottom: 32px; }
+.serif-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.8rem;
+  color: var(--prmsu-navy);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.sans-subtitle {
+  font-family: 'Poppins', sans-serif;
+  color: var(--text-light);
+  font-size: 0.9rem;
+  margin-top: 4px;
+}
+
+/* Form Layout */
+.form-step-wrapper { display: flex; flex-direction: column; gap: 18px; width: 100%; }
+
+/* Input Styling - Clean & Modern */
+.enhanced-input-group { position: relative; width: 100%; }
+.enhanced-field-icon {
+  position: absolute; left: 14px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--prmsu-gold);
+  opacity: 0.7;
+}
+
+.sans-input {
+  width: 100% !important;
+  padding: 12px 42px 12px 42px !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--border-subtle) !important;
+  background-color: #f8fafc !important;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.9rem !important;
+  color: var(--text-dark);
+  transition: all 0.2s ease;
+}
+
+.sans-input:focus {
+  outline: none;
+  border-color: var(--prmsu-gold) !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(196, 153, 77, 0.1) !important;
+}
+
+/* Submit Button - Professional Flat Design */
+.enhanced-submit-btn {
+  background-color: var(--prmsu-navy) !important;
+  color: #ffffff !important;
+  width: 100%;
+  padding: 14px !important;
+  border: none;
+  border-radius: 6px !important;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600 !important;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  margin-top: 10px;
+  transition: background 0.2s;
+}
+
+.enhanced-submit-btn:hover { background-color: #143162 !important; }
+.enhanced-submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* Face Scan Area - Minimalist (unused by current form, kept for later) */
+.biometric-scan-wrapper {
+  background: #fdfcf9;
+  border: 1px solid #f3ebd8;
+  padding: 30px;
+  border-radius: 10px;
+  text-align: center;
+}
+.scanner-container {
+  width: 90px; height: 90px;
+  margin: 0 auto 16px;
+  border: 2px solid var(--prmsu-gold);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+
+/* Footer & Close */
+.modal-footer {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-subtle);
+  text-align: center;
+}
+.toggle-view-link.gold {
+  color: var(--prmsu-gold) !important;
+  background: none; border: none; cursor: pointer;
+  font-weight: 700; font-size: 0.85rem;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.enhanced-close-btn {
+  position: absolute; top: 20px; right: 20px;
+  background: none; border: none; cursor: pointer;
+  color: var(--text-light); opacity: 0.5;
+}
+.enhanced-close-btn:hover { opacity: 1; }
+
+/* Camera / face-scan (unused by current form, kept for later) */
+.camera-container {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4/3;
+  background: #000;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 20px;
+}
+
+.camera-feed {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.face-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 200px;
+  height: 200px;
+  border: 2px solid rgba(196, 153, 77, 0.5);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1000px rgba(10, 31, 68, 0.6);
+  pointer-events: none;
+}
+
+.scanning-line {
+  position: absolute;
+  width: 100%;
+  height: 2px;
+  background: var(--prmsu-gold);
+  top: 0;
+  box-shadow: 0 0 15px var(--prmsu-gold);
+  animation: scanMove 2.5s infinite ease-in-out;
+}
+
+@keyframes scanMove {
+  0% { top: 0%; opacity: 0; }
+  50% { opacity: 1; }
+  100% { top: 100%; opacity: 0; }
+}
+
+.instruction-text {
+  font-size: 0.85rem;
+  color: var(--text-light);
+  text-align: center;
+  margin-top: 10px;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  padding: 4px;
+  cursor: pointer;
+  color: var(--text-light);
+  display: flex;
+  align-items: center;
+}
+
+.password-toggle-btn:hover {
+  color: var(--prmsu-gold);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   POLISH — login / register / verify
+   ══════════════════════════════════════════════════════════════════════════ */
+.auth-enhanced-container {
+  border-radius: 18px !important;
+  padding: 40px 38px 30px !important;
+  box-shadow: 0 30px 70px -20px rgba(10, 31, 68, 0.45), 0 2px 6px rgba(10, 31, 68, 0.08) !important;
+  border: none !important;
+  font-family: 'Poppins', sans-serif;
+}
+/* Gold → navy accent sa itaas ng card */
+.auth-enhanced-container::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 5px;
+  background: linear-gradient(90deg, var(--prmsu-navy), #1e3a8a 45%, var(--prmsu-gold));
+}
+
+.modal-header.centered { margin-bottom: 24px; }
+.auth-brand-marks {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.auth-mark { width: 48px; height: 48px; object-fit: contain; display: block; }
+.auth-mark.seal { border-radius: 50%; box-shadow: 0 4px 12px rgba(10, 31, 68, 0.18); }
+.auth-mark-divider { width: 1px; height: 32px; background: var(--border-subtle); }
+.serif-title { margin: 0; line-height: 1.2; }
+.sans-subtitle { margin: 6px 0 0; font-size: 0.86rem; }
+
+.form-step-wrapper { gap: 14px; }
+
+/* Field + label */
+.auth-field { width: 100%; }
+.auth-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-dark);
+  letter-spacing: 0.1px;
+}
+.auth-hint { margin: 6px 0 0; font-size: 0.72rem; color: var(--text-light); }
+.auth-hint.warn { color: #b45309; font-weight: 600; }
+
+.sans-input {
+  height: 46px;
+  border-radius: 10px !important;
+  border-color: #d8dee8 !important;
+}
+.sans-input::placeholder { color: #9aa4b5; }
+.sans-input:hover:not(:focus) { border-color: #c3cbd8 !important; }
+.sans-input:focus {
+  border-color: var(--prmsu-navy) !important;
+  box-shadow: 0 0 0 4px rgba(10, 31, 68, 0.08) !important;
+}
+.enhanced-input-group:focus-within .enhanced-field-icon { opacity: 1; color: var(--prmsu-navy); }
+.enhanced-field-icon { transition: color 0.15s, opacity 0.15s; pointer-events: none; }
+
+/* Eye toggle — mas malaking tap area at kita ang focus */
+.password-toggle-btn {
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  justify-content: center;
+  border-radius: 8px;
+  padding: 0;
+  transition: background 0.15s, color 0.15s;
+}
+.password-toggle-btn:hover { background: rgba(10, 31, 68, 0.06); color: var(--prmsu-navy); }
+.password-toggle-btn[aria-pressed="true"] { color: var(--prmsu-navy); }
+
+/* Verification code: malalaking digits */
+.auth-code-input {
+  letter-spacing: 0.5em;
+  font-size: 1.15rem !important;
+  font-weight: 600;
+  text-align: center;
+  padding-left: 42px !important;
+}
+
+/* Submit */
+.enhanced-submit-btn {
+  height: 48px;
+  border-radius: 10px !important;
+  margin-top: 6px;
+  background: linear-gradient(180deg, #143162, var(--prmsu-navy)) !important;
+  box-shadow: 0 8px 18px -8px rgba(10, 31, 68, 0.6);
+  transition: transform 0.1s, box-shadow 0.15s, filter 0.15s;
+}
+.enhanced-submit-btn:hover:not(:disabled) { filter: brightness(1.12); box-shadow: 0 10px 22px -8px rgba(10, 31, 68, 0.7); }
+.enhanced-submit-btn:active:not(:disabled) { transform: translateY(1px); }
+.enhanced-submit-btn:disabled { opacity: 0.75; }
+.auth-spinner {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  animation: auth-spin 0.7s linear infinite;
+}
+@keyframes auth-spin { to { transform: rotate(360deg); } }
+
+/* Alerts */
+.auth-alert {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 11px 14px; margin-bottom: 16px;
+  border-radius: 10px; font-size: 0.82rem; line-height: 1.5;
+  border: 1px solid transparent;
+}
+.auth-alert svg { flex-shrink: 0; margin-top: 2px; }
+.auth-alert.error   { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.auth-alert.success { background: #f0fdf4; border-color: #bbf7d0; color: #15803d; }
+
+/* Department / major pickers */
+.auth-choice-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.auth-choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.auth-choice {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 40px; padding: 8px 10px;
+  border-radius: 10px; border: 1px solid #d8dee8; background: #fff;
+  font: inherit; font-size: 0.8rem; font-weight: 500; color: var(--text-dark);
+  cursor: pointer; text-align: center; line-height: 1.3;
+  transition: border-color 0.15s, background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.auth-choice:hover { border-color: var(--prmsu-gold); }
+.auth-choice.active {
+  border-color: var(--prmsu-gold);
+  background: var(--prmsu-gold-pale);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--prmsu-gold);
+}
+.auth-choice.active svg { color: #8a6a2c; }
+.auth-choice.dept { flex-direction: column; gap: 2px; padding: 10px; }
+.auth-choice.dept strong { font-size: 0.95rem; color: var(--prmsu-navy); }
+.auth-choice.dept span { font-size: 0.68rem; color: var(--text-light); font-weight: 400; }
+
+/* Text buttons + footer */
+.auth-text-btn {
+  align-self: center;
+  background: none; border: none; cursor: pointer;
+  font: inherit; font-size: 0.82rem; font-weight: 600;
+  color: var(--prmsu-navy); padding: 6px 10px; border-radius: 8px;
+}
+.auth-text-btn:hover:not(:disabled) { background: rgba(10, 31, 68, 0.06); }
+.auth-text-btn:disabled { color: var(--text-light); cursor: default; }
+
+.modal-footer { margin-top: 24px; padding-top: 18px; font-size: 0.85rem; }
+.auth-footer-text { color: var(--text-light); }
+.toggle-view-link.gold {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #8a6a2c !important;   /* mas madilim na gold — mas mabasa sa puti */
+  padding: 2px 4px;
+  border-radius: 6px;
+  text-decoration: underline;
+  text-decoration-color: rgba(196, 153, 77, 0.45);
+  text-underline-offset: 3px;
+}
+.toggle-view-link.gold:hover { text-decoration-color: currentColor; }
+
+.enhanced-close-btn {
+  top: 14px; right: 14px;
+  width: 36px; height: 36px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 10px; opacity: 0.7;
+  transition: background 0.15s, opacity 0.15s;
+}
+.enhanced-close-btn:hover { background: #f1f5f9; opacity: 1; }
+
+/* Keyboard focus — kita sa lahat ng button sa modal */
+.auth-enhanced-container :is(button, a):focus-visible {
+  outline: 2px solid var(--prmsu-navy);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-spinner { animation-duration: 2s; }
+}
+
+/* ── Mobile fixes ── */
+/* Dati: width:100vw + padding 20px na walang border-box, kaya lumalampas
+   ang backdrop sa screen at nalilipat ang modal pakanan. */
+.auth-enhanced-backdrop {
+  box-sizing: border-box;
+  inset: 0;
+  width: auto;
+  height: auto;
+}
+
+@media (max-width: 480px) {
+  .auth-enhanced-backdrop { padding: 12px; align-items: flex-start !important; }
+  .auth-enhanced-container {
+    max-height: calc(100vh - 24px) !important;
+    max-height: calc(100dvh - 24px) !important;
+    padding: 32px 18px 24px !important;
+  }
+  .serif-title { font-size: 1.5rem; }
+  .modal-header.centered { margin-bottom: 22px; }
+  /* 16px para hindi mag-zoom ang iPhone kapag nag-focus sa input */
+  .sans-input { font-size: 16px !important; padding-top: 13px !important; padding-bottom: 13px !important; }
+  .enhanced-submit-btn { padding: 15px !important; }
+  .enhanced-close-btn { top: 10px; right: 10px; padding: 10px; }
+  .modal-footer { margin-top: 20px; }
+  .auth-mark { width: 40px; height: 40px; }
+  .auth-choice-grid { grid-template-columns: 1fr; }
+}

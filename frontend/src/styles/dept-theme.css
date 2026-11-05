@@ -1,0 +1,183 @@
+/* Department theme: iisang design, magkaibang kulay.
+   Lahat ng role ay may parehong white → navy navigation gradient (galing sa
+   globals.css); ang department ay nakikita sa ACCENT (brand icon, hover,
+   active ng nav) — CTE = blue, CIT = orange (CIT student portal = navy blue).
+   Ang Super Admin ay walang data-dept, kaya neutral (default admin) ang kulay niya. */
+
+.dept-shell[data-dept="CTE"] {
+  --dept-accent: #2563eb;
+  --dept-accent-dark: #1d4ed8;
+  --dept-accent-soft: rgba(37, 99, 235, 0.08);
+  --dept-accent-mid: rgba(37, 99, 235, 0.2);
+  --dept-side-bg: var(--nav-gradient);
+}
+.dept-shell[data-dept="CIT"] {
+  --dept-accent: #ea580c;
+  --dept-accent-dark: #c2410c;
+  --dept-accent-soft: rgba(234, 88, 12, 0.08);
+  --dept-accent-mid: rgba(234, 88, 12, 0.2);
+  --dept-side-bg: var(--nav-gradient);
+}
+
+/* ── CIT Student Portal: NAVY BLUE (hindi orange) ───────────────────────────
+   Student shell lang; ang CIT instructor/admin ay nananatili sa orange sa itaas.
+   Mas mataas ang specificity ng dark rule (may [data-theme]) kaya nananalo ito
+   sa light rule kahit mas nauna ang dark-theme.css. */
+.user-shell.dept-shell[data-dept="CIT"] {
+  --dept-accent: #1e3a8a;
+  --dept-accent-dark: #172554;
+  --dept-accent-soft: rgba(30, 58, 138, 0.09);
+  --dept-accent-mid: rgba(30, 58, 138, 0.22);
+}
+[data-theme="dark"] .user-shell.dept-shell[data-dept="CIT"] {
+  /* Mas maliwanag na navy para mabasa sa madilim na background */
+  --dept-accent: #6f8fe6;
+  --dept-accent-dark: #5878d8;
+  --dept-accent-soft: rgba(111, 143, 230, 0.16);
+  --dept-accent-mid: rgba(111, 143, 230, 0.32);
+}
+
+/* Kulay ng text sa loob ng sidebar.
+   Dalawang zona ang gradient: itaas (brand + nav) ay maputi hanggang light
+   navy — dark text dito; ibaba (user footer) ay solid navy — puti ang text. */
+.dept-shell {
+  --dept-side-title: #ffffff;
+  --dept-side-text: rgba(255, 255, 255, 0.84);
+  --dept-side-dim: rgba(255, 255, 255, 0.62);
+  /* Light gray — divider ng brand, nasa maputing bahagi ng gradient. */
+  --dept-side-border: rgba(15, 30, 70, 0.1);
+  --dept-side-hover: rgba(255, 255, 255, 0.14);
+  --dept-side-active: rgba(255, 255, 255, 0.24);
+  --dept-side-chip: rgba(255, 255, 255, 0.22);
+
+  /* Brand + nav — dark text sa light na bahagi ng gradient. */
+  --dept-top-title: #152a52;
+  --dept-top-text: #3d4a63;
+  --dept-top-dim: #6b7a99;
+}
+
+/* ── Ipasa ang accent sa existing tokens ─────────────────────────────────── */
+.user-shell.dept-shell {
+  --user-accent: var(--dept-accent);
+  --user-accent-soft: var(--dept-accent-soft);
+  --user-accent-mid: var(--dept-accent-mid);
+}
+.inst-shell.dept-shell {
+  --inst-accent: var(--dept-accent);
+  --inst-accent-soft: var(--dept-accent-soft);
+  --inst-accent-mid: var(--dept-accent-mid);
+}
+.admin-shell.dept-shell {
+  --admin-accent: var(--dept-accent);
+  --admin-accent-soft: var(--dept-accent-soft);
+  --admin-accent-mid: var(--dept-accent-mid);
+}
+
+/* ── Sidebar: User + Instructor ──────────────────────────────────────────── */
+.user-shell.dept-shell .user-sidebar,
+.inst-shell.dept-shell .inst-sidebar {
+  background: var(--dept-side-bg);
+  border-right: none;
+}
+/* Brand divider: nasa light na bahagi → light gray.
+   Footer divider: nasa navy → puti (galing sa base stylesheet). */
+.user-shell.dept-shell .user-brand,
+.inst-shell.dept-shell .inst-brand {
+  border-color: var(--dept-side-border);
+}
+.user-shell.dept-shell .user-sidebar-footer,
+.inst-shell.dept-shell .inst-sidebar-footer {
+  border-color: var(--nav-on-deep-line);
+}
+/* Brand icon: accent ng department (itaas, light na bahagi). */
+.user-shell.dept-shell .user-brand-icon,
+.inst-shell.dept-shell .inst-brand-icon {
+  background: var(--dept-accent);
+  color: #ffffff;
+}
+/* Avatar: nasa navy footer → translucent chip pa rin. */
+.user-shell.dept-shell .user-avatar,
+.inst-shell.dept-shell .inst-avatar {
+  background: var(--dept-side-chip);
+  color: #ffffff;
+}
+/* Brand text (itaas) — dark. */
+.user-shell.dept-shell .user-brand-text span:first-child,
+.inst-shell.dept-shell .inst-brand-text span:first-child { color: var(--dept-top-title); }
+.user-shell.dept-shell .user-brand-text span:last-child,
+.inst-shell.dept-shell .inst-brand-text span:last-child,
+.user-shell.dept-shell .user-sidebar-label,
+.inst-shell.dept-shell .inst-sidebar-label { color: var(--dept-top-dim); }
+/* User footer (navy) — puti. */
+.user-shell.dept-shell .user-name,
+.inst-shell.dept-shell .inst-user-name { color: var(--dept-side-title); }
+.user-shell.dept-shell .user-role-label,
+.inst-shell.dept-shell .inst-user-role,
+.user-shell.dept-shell .user-logout-btn,
+.inst-shell.dept-shell .inst-logout-btn { color: var(--dept-side-dim); }
+
+/* Nav items — dark; hover/active ay accent ng department. */
+.user-shell.dept-shell .user-nav-item,
+.inst-shell.dept-shell .inst-nav-item { color: var(--dept-top-text); }
+.user-shell.dept-shell .user-nav-item:hover,
+.inst-shell.dept-shell .inst-nav-item:hover {
+  background: var(--dept-accent-soft);
+  color: var(--dept-accent);
+}
+.user-shell.dept-shell .user-nav-item.active,
+.inst-shell.dept-shell .inst-nav-item.active {
+  background: var(--dept-accent-soft);
+  color: var(--dept-accent);
+}
+.user-shell.dept-shell .user-logout-btn:hover,
+.inst-shell.dept-shell .inst-logout-btn:hover { color: #ffffff; }
+
+/* ── Sidebar: Department Admin ───────────────────────────────────────────── */
+.admin-shell.dept-shell .admin-sidebar {
+  background: var(--dept-side-bg);
+  border-right: none;
+}
+.admin-shell.dept-shell .sidebar-brand {
+  border-color: var(--dept-side-border);
+}
+.admin-shell.dept-shell .sidebar-footer {
+  border-color: var(--nav-on-deep-line);
+}
+.admin-shell.dept-shell .sidebar-brand-icon {
+  background: var(--dept-accent);
+  color: #ffffff;
+}
+.admin-shell.dept-shell .sidebar-avatar {
+  background: var(--dept-side-chip);
+  color: #ffffff;
+}
+/* Brand text (itaas) — dark. */
+.admin-shell.dept-shell .sidebar-brand-text span:first-child { color: var(--dept-top-title); }
+.admin-shell.dept-shell .sidebar-brand-text span:last-child,
+.admin-shell.dept-shell .sidebar-section-label { color: var(--dept-top-dim); }
+/* User footer (navy) — puti. */
+.admin-shell.dept-shell .sidebar-user-name { color: var(--dept-side-title); }
+.admin-shell.dept-shell .sidebar-user-role,
+.admin-shell.dept-shell .sidebar-logout-btn { color: var(--dept-side-dim); }
+
+.admin-shell.dept-shell .sidebar-nav-item { color: var(--dept-top-text); }
+.admin-shell.dept-shell .sidebar-nav-item:hover {
+  background: var(--dept-accent-soft);
+  color: var(--dept-accent);
+}
+.admin-shell.dept-shell .sidebar-nav-item.active {
+  background: var(--dept-accent-soft);
+  color: var(--dept-accent);
+}
+.admin-shell.dept-shell .sidebar-user:hover { background: var(--dept-side-hover); }
+.admin-shell.dept-shell .sidebar-logout-btn:hover { color: #ffffff; }
+
+/* ── Department Admin: buttons (admin.css has a hardcoded purple hover) ──── */
+.admin-shell.dept-shell .btn-primary {
+  background: var(--dept-accent);
+  border-color: var(--dept-accent);
+}
+.admin-shell.dept-shell .btn-primary:hover {
+  background: var(--dept-accent-dark);
+  box-shadow: 0 4px 12px var(--dept-accent-mid);
+}

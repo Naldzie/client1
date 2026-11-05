@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>About — EduAssess | PRMSU IBA</title>
+    <!-- Logo: Graduation Cap Checklist (favicon.ico = orihinal na 32px icon; SVG = malinaw sa lahat ng size) -->
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/eduassess-logo.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/eduassess-logo.svg" />
+    <meta name="description" content="EduAssess — Web-Based Mandatory Access Control Reviewer System for the College of Teacher Education, PRMSU IBA." />
+    <script>
+      // Ilapat ang theme bago mag-paint para walang flash (tingnan ang src/theme/useThemeStore.js).
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('edassess_theme'); } catch (e) {}
+        if (t !== 'dark' && t !== 'light') {
+          try { t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { t = 'light'; }
+        }
+        document.documentElement.setAttribute('data-theme', t);
+      })();
+    </script>
+    <style>
+      /* Madilim na canvas habang naglo-load ang app (iwas puting flash). Ang landing page ay may sariling light background. */
+      html[data-theme="dark"] body { background: #121417; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

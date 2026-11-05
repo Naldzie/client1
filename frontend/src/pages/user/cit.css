@@ -1,0 +1,64 @@
+/* ── CIT Student Panel — Tech-inspired override ──────────────────────────────
+   Ina-override lang ang design tokens na dating naka-define sa user.css,
+   naka-scope sa .cit-user-shell — kaya lahat ng existing components (cards,
+   badges, buttons) na gumagamit ng var(--user-*) ay awtomatikong nagbabago
+   ng itsura nang walang kailangang galawin doon. Nananatiling light ang
+   main content area; ang sidebar lang ang dark, para hindi ito masalungat
+   sa hiwalay na "dark mode" item sa listahan. */
+
+.cit-user-shell {
+  --user-accent:      #1e3a8a; /* CIT = navy blue */
+  --user-accent-soft: rgba(30, 58, 138, 0.09);
+  --user-accent-mid:  rgba(30, 58, 138, 0.22);
+
+  /* Parehong white → navy gradient sa lahat ng ibang role. */
+  --cit-sidebar-bg:     var(--nav-gradient);
+  --cit-sidebar-border: rgba(15, 30, 70, 0.1);
+  --cit-sidebar-text:   #3d4a63;   /* nav — dark sa light na bahagi */
+  --cit-sidebar-text-dim: #6b7a99;
+  --cit-sidebar-on-deep: rgba(255, 255, 255, 0.66); /* footer — nasa navy */
+}
+
+/* ── Sidebar — white → navy gradient, cyan accents ── */
+.cit-user-shell .user-sidebar {
+  background: var(--cit-sidebar-bg);
+  border-right: 1px solid var(--cit-sidebar-border);
+}
+
+.cit-user-shell .user-brand {
+  border-bottom: 1px solid var(--cit-sidebar-border);
+}
+.cit-user-shell .user-brand-icon {
+  background: var(--user-accent);
+}
+.cit-user-shell .user-brand-text span:first-child { color: #152a52; }
+.cit-user-shell .user-brand-text span:last-child   { color: var(--cit-sidebar-text-dim); }
+
+.cit-user-shell .user-sidebar-label { color: var(--cit-sidebar-text-dim); }
+
+.cit-user-shell .user-nav-item {
+  color: var(--cit-sidebar-text);
+}
+.cit-user-shell .user-nav-item:hover,
+.cit-user-shell .user-nav-item.active {
+  background: var(--user-accent-soft);
+  color: var(--user-accent);
+}
+
+.cit-user-shell .user-sidebar-footer {
+  border-top: 1px solid var(--nav-on-deep-line);
+}
+.cit-user-shell .user-avatar {
+  background: var(--user-accent);
+}
+.cit-user-shell .user-name       { color: #e5eaf3; }
+.cit-user-shell .user-role-label { color: var(--cit-sidebar-on-deep); }
+.cit-user-shell .user-logout-btn { color: var(--cit-sidebar-on-deep); }
+.cit-user-shell .user-logout-btn:hover { color: #ffffff; }
+
+/* ── Topbar badge — cyan instead of green ── */
+.cit-user-shell .user-topbar-badge {
+  background: var(--user-accent-soft);
+  border-color: var(--user-accent-mid);
+  color: var(--user-accent);
+}

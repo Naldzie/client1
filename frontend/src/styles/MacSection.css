@@ -1,0 +1,52 @@
+/* 📁 frontend/src/styles/MacSection.css */
+
+.mac-section { padding: 90px 0; background: var(--paper-tint); }
+.mac-section .body-text { margin-bottom: 50px; }
+
+.mac-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.mac-card {
+  padding: 28px 26px;
+  background: var(--paper);
+}
+
+.mac-card.accent-blue   { background: linear-gradient(180deg, var(--blue-light) 0%, var(--paper) 30%); }
+.mac-card.accent-violet { background: linear-gradient(180deg, var(--violet-light) 0%, var(--paper) 30%); }
+.mac-card.accent-amber  { background: linear-gradient(180deg, var(--amber-light) 0%, var(--paper) 30%); }
+.mac-card.accent-teal   { background: linear-gradient(180deg, var(--teal-light) 0%, var(--paper) 30%); }
+.mac-card.accent-coral  { background: linear-gradient(180deg, #FFE8EC 0%, var(--paper) 30%); }
+
+.mac-card.featured {
+  background: linear-gradient(160deg, var(--violet) 0%, #5B33D9 100%);
+}
+.mac-card.featured .icon-3d-glow { background: rgba(255,255,255,0.2); }
+
+.mac-card .icon-3d { position: relative; z-index: 1; margin-bottom: 16px; }
+
+.mac-card h4 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: 1.1rem;
+  color: var(--ink);
+  margin: 0 0 10px;
+  position: relative; z-index: 1;
+}
+.mac-card.featured h4 { color: #fff; }
+
+.mac-card p {
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  color: var(--slate);
+  line-height: 1.6;
+  margin: 0;
+  position: relative; z-index: 1;
+}
+.mac-card.featured p { color: rgba(255,255,255,0.82); }
+
+@media (max-width: 860px) {
+  .mac-grid { grid-template-columns: 1fr; }
+}

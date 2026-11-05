@@ -1,0 +1,175 @@
+/* 📁 frontend/src/styles/dark-theme.css
+   Dark mode para sa student, instructor at admin panels.
+   Naka-set ang data-theme="dark"|"light" sa <html> (index.html + src/theme/useThemeStore.js).
+   Ina-override lang ang design tokens (--user-*, --inst-*, --admin-*, --dept-*, nav)
+   kaya lahat ng component na gumagamit ng var(...) ay sumusunod nang kusa.
+   Ang landing page (globals.css tokens: --paper, --ink …) ay nananatiling light. */
+
+/* ── Tokens na ginagamit sa inline styles pero walang definition dati ─────── */
+:root {
+  --admin-bg-card:   var(--admin-surface);
+  --inst-amber-soft: rgba(245, 158, 11, 0.1);
+}
+
+/* ── Theme toggle button (sidebar header ng bawat layout) ─────────────────── */
+.theme-toggle {
+  margin-left: auto;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid rgba(15, 30, 70, 0.14);
+  background: rgba(255, 255, 255, 0.7);
+  color: #3d4a63;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.theme-toggle:hover { background: #ffffff; color: #152a52; border-color: rgba(15, 30, 70, 0.28); }
+.theme-toggle:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+/* Sa mobile drawer ng student, katabi nito ang close (X) button */
+.theme-toggle + .user-sidebar-close { margin-left: 0; }
+
+[data-theme="dark"] .theme-toggle {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fbbf24;
+}
+[data-theme="dark"] .theme-toggle:hover { background: rgba(255, 255, 255, 0.12); color: #fcd34d; border-color: rgba(255, 255, 255, 0.24); }
+[data-theme="dark"] .theme-toggle:focus-visible { outline-color: #60a5fa; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   DARK TOKENS
+   ══════════════════════════════════════════════════════════════════════════ */
+:root[data-theme="dark"] {
+  /* Sidebar gradient: madilim na slate → navy (puti pa rin ang footer text) */
+  --nav-gradient: linear-gradient(
+    180deg,
+    #171a20 0%,
+    #171b23 50%,
+    #162038 80%,
+    #13254f 100%
+  );
+  --nav-deep:         #13254f;
+  --nav-on-deep:      #ffffff;
+  --nav-on-deep-dim:  rgba(255, 255, 255, 0.66);
+  --nav-on-deep-line: rgba(255, 255, 255, 0.12);
+
+  /* ── Student ── */
+  --user-bg:          #121417;
+  --user-surface:     #1b1e23;
+  --user-border:      #2b2f36;
+  --user-border-dark: #3b4048;
+  --user-text:        #ececea;
+  --user-text-sub:    #b0b3b9;
+  --user-text-muted:  #858a93;
+  --user-accent:      #22c55e;
+  --user-accent-soft: rgba(34, 197, 94, 0.14);
+  --user-accent-mid:  rgba(34, 197, 94, 0.3);
+  --user-blue:        #3b82f6;
+  --user-blue-soft:   rgba(59, 130, 246, 0.16);
+  --user-purple:      #b866ff;
+  --user-purple-soft: rgba(184, 102, 255, 0.16);
+  --user-amber:       #f59e0b;
+  --user-amber-soft:  rgba(245, 158, 11, 0.14);
+  --user-danger:      #f05252;
+  --user-danger-soft: rgba(240, 82, 82, 0.14);
+  --user-warning:     #fbbf24;
+  --user-warning-soft:rgba(251, 191, 36, 0.14);
+  --user-shadow:      0 1px 4px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+  --user-shadow-md:   0 4px 16px rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.3);
+  --user-shadow-lg:   0 10px 40px rgba(0,0,0,0.6);
+
+  /* ── Instructor ── */
+  --inst-bg:          #121417;
+  --inst-surface:     #1b1e23;
+  --inst-border:      #2b2f36;
+  --inst-border-dark: #3b4048;
+  --inst-text:        #ececea;
+  --inst-text-sub:    #b0b3b9;
+  --inst-text-muted:  #858a93;
+  --inst-accent:      #3b82f6;
+  --inst-accent-soft: rgba(59, 130, 246, 0.16);
+  --inst-accent-mid:  rgba(59, 130, 246, 0.3);
+  --inst-purple:      #b866ff;
+  --inst-purple-soft: rgba(184, 102, 255, 0.16);
+  --inst-success:     #22c55e;
+  --inst-success-bg:  rgba(34, 197, 94, 0.14);
+  --inst-warning:     #f59e0b;
+  --inst-warning-bg:  rgba(245, 158, 11, 0.14);
+  --inst-danger:      #f05252;
+  --inst-danger-bg:   rgba(240, 82, 82, 0.14);
+  --inst-amber-soft:  rgba(245, 158, 11, 0.12);
+  --inst-shadow:      0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+  --inst-shadow-md:   0 4px 12px rgba(0,0,0,0.45), 0 2px 4px rgba(0,0,0,0.3);
+
+  /* ── Admin ── */
+  --admin-bg:          #121417;
+  --admin-surface:     #1b1e23;
+  --admin-border:      #2b2f36;
+  --admin-border-dark: #3b4048;
+  --admin-text:        #ececea;
+  --admin-text-sub:    #b0b3b9;
+  --admin-text-muted:  #858a93;
+  --admin-accent:      #b866ff;
+  --admin-accent-soft: rgba(184, 102, 255, 0.16);
+  --admin-accent-mid:  rgba(184, 102, 255, 0.3);
+  --admin-success:     #22c55e;
+  --admin-success-bg:  rgba(34, 197, 94, 0.14);
+  --admin-warning:     #f59e0b;
+  --admin-warning-bg:  rgba(245, 158, 11, 0.14);
+  --admin-danger:      #f05252;
+  --admin-danger-bg:   rgba(240, 82, 82, 0.14);
+  --admin-info:        #3b82f6;
+  --admin-info-bg:     rgba(59, 130, 246, 0.16);
+  --admin-shadow:      0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+  --admin-shadow-md:   0 4px 12px rgba(0,0,0,0.45), 0 2px 4px rgba(0,0,0,0.3);
+}
+
+/* Native controls (inputs, selects, scrollbars, date pickers) sa loob ng app */
+[data-theme="dark"] .user-shell,
+[data-theme="dark"] .inst-shell,
+[data-theme="dark"] .admin-shell {
+  color-scheme: dark;
+}
+
+/* ── Department shells (dept-theme.css) ──────────────────────────────────── */
+[data-theme="dark"] .dept-shell[data-dept="CTE"] {
+  --dept-accent:      #3b82f6;
+  --dept-accent-dark: #2563eb;
+  --dept-accent-soft: rgba(59, 130, 246, 0.16);
+  --dept-accent-mid:  rgba(59, 130, 246, 0.3);
+}
+[data-theme="dark"] .dept-shell[data-dept="CIT"] {
+  --dept-accent:      #f97316;
+  --dept-accent-dark: #ea580c;
+  --dept-accent-soft: rgba(249, 115, 22, 0.16);
+  --dept-accent-mid:  rgba(249, 115, 22, 0.3);
+}
+[data-theme="dark"] .dept-shell {
+  --dept-side-border: rgba(255, 255, 255, 0.08);
+  --dept-top-title:   #f1f3f7;
+  --dept-top-text:    #c3c9d6;
+  --dept-top-dim:     #8a93a6;
+}
+
+/* ── CIT student shell (cit.css) ─────────────────────────────────────────── */
+[data-theme="dark"] .cit-user-shell {
+  --user-accent:          #6f8fe6; /* CIT = navy blue (lighter para sa dark) */
+  --user-accent-soft:     rgba(111, 143, 230, 0.16);
+  --user-accent-mid:      rgba(111, 143, 230, 0.32);
+  --cit-sidebar-border:   rgba(255, 255, 255, 0.08);
+  --cit-sidebar-text:     #c3c9d6;
+  --cit-sidebar-text-dim: #8a93a6;
+}
+[data-theme="dark"] .cit-user-shell .user-brand-text span:first-child { color: #f1f3f7; }
+
+/* ── Mga solid hover na hard-coded sa light theme ────────────────────────── */
+[data-theme="dark"] .sidebar-user:hover { background: rgba(255, 255, 255, 0.08); }
+
+/* Body sa loob ng app — tugma sa panel background (walang puting gilid sa overscroll) */
+[data-theme="dark"] body:has(.user-shell, .inst-shell, .admin-shell) { background: #121417; }
+/* Landing page: laging light kahit naka-dark ang app */
+.public-site-wrapper { background: var(--paper); }

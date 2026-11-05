@@ -1,0 +1,131 @@
+/* 📁 frontend/src/styles/sweetalert2-mobile.css
+   Mobile-friendly + dark-mode na pagsasaayos ng SweetAlert2 dialogs.
+   Ina-import ito ng src/utils/alerts.js kasunod ng pampak ng sweetalert2. */
+
+.swal2-popup {
+  border-radius: 16px;
+  padding: 1.75rem 1.5rem 1.4rem;
+  font-size: 15px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+}
+
+.swal2-title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.swal2-html-container {
+  font-size: 0.98rem;
+  line-height: 1.55;
+  margin: 0.5rem 0 0;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.swal2-confirm,
+.swal2-cancel {
+  border-radius: 10px !important;
+  padding: 11px 22px !important;
+  font-size: 14.5px !important;
+  font-weight: 600 !important;
+  min-height: 44px; /* komportable ang tap sa mobile */
+}
+
+.swal2-confirm {
+  background: #16203a !important;
+}
+.swal2-confirm:hover { background: #0f172a !important; }
+
+.swal2-confirm.swal2-confirm-danger,
+.swal2-confirm-danger {
+  background: #dc2626 !important;
+}
+.swal2-confirm.swal2-confirm-danger:hover,
+.swal2-confirm-danger:hover { background: #b91c1c !important; }
+
+.swal2-cancel {
+  background: #eef1f6 !important;
+  color: #334155 !important;
+}
+.swal2-cancel:hover { background: #e2e8f0 !important; }
+
+.swal2-icon { margin-bottom: 0.75rem; }
+
+/* ── Maliit na screen (telepono / tablet) ─────────────────────────────── */
+@media (max-width: 640px) {
+  .swal2-container { padding: 12px !important; }
+
+  .swal2-popup {
+    width: 94% !important;
+    max-width: 94% !important;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    padding: 1.4rem 1.1rem 1.2rem;
+    border-radius: 14px;
+  }
+
+  .swal2-title { font-size: 1.15rem; }
+  .swal2-html-container { font-size: 0.95rem; }
+
+  /* Ikinakat ang mga button pababa para hindi masikip ang pindutan */
+  .swal2-actions {
+    flex-direction: column-reverse;
+    gap: 10px;
+    width: 100%;
+    margin-top: 1.1rem;
+  }
+
+  .swal2-confirm,
+  .swal2-cancel {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 13px 16px !important;
+    font-size: 15px !important;
+  }
+
+  .swal2-icon { transform: scale(0.92); margin-bottom: 0.5rem; }
+
+  /* 16px ang font-size ng input para hindi mag-zoom ang iOS Safari */
+  .swal2-input,
+  .swal2-textarea,
+  .swal2-select {
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .swal2-popup { padding: 1.2rem 0.9rem 1rem; }
+  .swal2-title { font-size: 1.05rem; }
+}
+
+/* ── Dark theme (data-theme="dark" sa <html>) ─────────────────────────── */
+:root[data-theme='dark'] .swal2-popup {
+  background: #1b1d24;
+  color: #e5e7eb;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme='dark'] .swal2-title { color: #f3f4f6; }
+:root[data-theme='dark'] .swal2-html-container { color: #cbd5e1; }
+
+:root[data-theme='dark'] .swal2-confirm {
+  background: #3b5bdb !important;
+  color: #fff !important;
+}
+:root[data-theme='dark'] .swal2-confirm:hover { background: #364fc7 !important; }
+
+:root[data-theme='dark'] .swal2-confirm.swal2-confirm-danger,
+:root[data-theme='dark'] .swal2-confirm-danger {
+  background: #e03131 !important;
+}
+
+:root[data-theme='dark'] .swal2-cancel {
+  background: #2c2f38 !important;
+  color: #e5e7eb !important;
+}
+:root[data-theme='dark'] .swal2-cancel:hover { background: #383c47 !important; }
+
+/* Backdrop: bahagyang mas madilim sa dark mode */
+:root[data-theme='dark'] .swal2-backdrop-show { background-color: rgba(0, 0, 0, 0.65); }

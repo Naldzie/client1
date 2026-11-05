@@ -1,0 +1,38 @@
+/* 📁 frontend/src/styles/CTASection.css */
+
+.cta-section {
+  padding: 100px 0;
+  background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%);
+  position: relative;
+}
+
+.cta-inner { max-width: 560px; }
+
+.cta-section .section-label { color: var(--amber); }
+.cta-section .section-label::before { background: var(--amber); }
+
+.cta-title {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(2rem, 3.6vw, 2.9rem);
+  line-height: 1.15;
+  color: #fff;
+  margin: 0 0 20px;
+}
+
+.cta-sub {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.7;
+  color: rgba(255,255,255,0.75);
+  margin: 0 0 36px;
+  max-width: 50ch;
+}
+
+.cta-buttons { display: flex; gap: 16px; flex-wrap: wrap; }
+
+.cta-section .btn-primary { background: var(--amber); color: var(--ink); box-shadow: 0 10px 24px -8px rgba(255, 167, 38, 0.6); }
+.cta-section .btn-primary:hover { background: #FFB84D; }
+.cta-section .btn-ghost { color: #fff; border-color: rgba(255,255,255,0.3); }
+.cta-section .btn-ghost:hover { border-color: #fff; color: #fff; }
+.cta-section .icon-3d-amber .icon-3d-glow { background: rgba(255,255,255,0.15); }

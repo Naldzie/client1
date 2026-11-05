@@ -1,0 +1,63 @@
+/* 📁 frontend/src/styles/CTESection.css */
+
+.cte-section { padding: 90px 0; background: var(--paper); }
+.cte-section .body-text { margin-bottom: 46px; }
+
+.cte-banner {
+  background: linear-gradient(135deg, var(--violet) 0%, #5B33D9 100%);
+  border-radius: 20px;
+  padding: 44px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 50px;
+}
+
+.cte-banner-left h3 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: 1.6rem;
+  color: #fff;
+  line-height: 1.25;
+  margin: 0 0 16px;
+  max-width: 18ch;
+}
+
+.cte-banner-left p {
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  line-height: 1.7;
+  color: rgba(255,255,255,0.75);
+  margin: 0;
+}
+
+.cte-values { display: grid; gap: 20px; }
+
+.cte-val { display: flex; gap: 14px; }
+
+.cte-val-bullet {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--amber);
+  margin-top: 7px;
+}
+
+.cte-val-text h5 {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: #fff;
+  margin: 0 0 4px;
+}
+.cte-val-text p {
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  color: rgba(255,255,255,0.65);
+  line-height: 1.55;
+  margin: 0;
+}
+
+@media (max-width: 860px) {
+  .cte-banner { grid-template-columns: 1fr; padding: 30px; }
+}
