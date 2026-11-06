@@ -53,7 +53,17 @@ export default function ProfileModal({ onClose }) {
       <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 440, maxHeight: '90vh', overflowY: 'auto', background: '#fff', borderRadius: 14, boxShadow: '0 20px 50px rgba(0,0,0,0.25)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '18px 22px', borderBottom: '1px solid #e5e7eb' }}>
           <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#1c1917' }}>Edit Profile</h3>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex' }}><X size={18} /></button>
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            style={{
+              background: 'none', border: 'none', cursor: 'pointer', color: 'var(--pf-muted, #9c9890)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              width: 40, height: 40, borderRadius: 10, flexShrink: 0, margin: -8,
+            }}
+          >
+            <X size={18} />
+          </button>
         </div>
 
         <div style={{ padding: 22 }}>

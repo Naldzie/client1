@@ -853,3 +853,84 @@
   .ui-skel-rows { padding: 4px 16px; }
   .ui-skel-card-head { padding: 14px 16px; }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   17. PHONE PASS — nasa dulo ng file kaya ito ang nananalo sa magkaparehong
+       selector (ini-import ang app-ui.css huli sa App.jsx).
+       Layunin: kasya sa daliri ang mga button, walang sumusikip na toolbar,
+       at walang auto-zoom ng iOS Safari.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* Topbar actions: bumabaluktot bago pa umabot sa napakakitid na 640px
+   (dati: nowrap lang sila, kaya siksikan ang search + badge + button) */
+@media (max-width: 900px) {
+  .user-topbar-right,
+  .inst-topbar-right,
+  .topbar-right {
+    flex-wrap: wrap;
+    flex-shrink: 1;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  /* ── 1. Button na kasya sa daliri (≥40px ang target) ─────────────────── */
+  .inst-btn,
+  .inst-shell .btn,
+  .admin-shell .btn,
+  .exam-btn,
+  .exam-sel-btn,
+  .module-btn { min-height: 40px; }
+  .inst-btn-sm,
+  .inst-shell .btn-sm,
+  .admin-shell .btn-sm { min-height: 36px; padding: 8px 14px; font-size: 13px; }
+  .inst-btn-icon,
+  .inst-shell .btn-icon,
+  .admin-shell .btn-icon,
+  .sidebar-logout-btn,
+  .user-logout-btn,
+  .inst-logout-btn,
+  .shell-sidebar-close,
+  .user-sidebar-close,
+  .u-preview-close {
+    min-width: 40px;
+    min-height: 40px;
+    justify-content: center;
+    align-items: center;
+  }
+
+  /* Filter chips + action cluster sa loob ng card header: hindi napuputol */
+  .inst-card-header > div:first-child,
+  .admin-card-header > div:first-child { flex-wrap: wrap; }
+  .row-actions { flex-wrap: wrap; }
+
+  /* ── 2. Student exam navigator — dating 34px lang (naitatalo ng
+         user-ui.css na base rule kaya hindi umabot ang 38px sa phone) ──── */
+  .exam-nav-btn { height: 40px; font-size: 12px; }
+  .exam-nav-page { min-height: 36px; padding: 6px 9px; }
+
+  /* ── 3. iOS Safari: kapag <16px ang laki ng input, awtomatikong
+         inu-zoom ang buong page tuwing magfo-focus ─────────────────────── */
+  .form-input,
+  .form-select,
+  .form-textarea,
+  .inst-form-input,
+  .inst-form-select,
+  .inst-form-textarea,
+  .pf-input,
+  .search-bar input,
+  .inst-search input { font-size: 16px; }
+
+  /* ── 4. Profile: nakabaluktot na actions + malinaw na password toggle ─ */
+  .pf-actions { flex-wrap: wrap; gap: 8px; }
+  .pf-btn { min-height: 42px; }
+  .pf-pw .pf-input { padding-right: 48px; }
+  .pf-pw-toggle {
+    right: 3px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    justify-content: center;
+    align-items: center;
+  }
+}

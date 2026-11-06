@@ -31,6 +31,13 @@
 
 .cta-buttons { display: flex; gap: 16px; flex-wrap: wrap; }
 
+/* Phone: buong lapad ang CTA buttons — hindi napuputol sa gitna */
+@media (max-width: 480px) {
+  .cta-buttons { gap: 12px; }
+  .cta-buttons .btn-primary,
+  .cta-buttons .btn-ghost { width: 100%; justify-content: center; }
+}
+
 .cta-section .btn-primary { background: var(--amber); color: var(--ink); box-shadow: 0 10px 24px -8px rgba(255, 167, 38, 0.6); }
 .cta-section .btn-primary:hover { background: #FFB84D; }
 .cta-section .btn-ghost { color: #fff; border-color: rgba(255,255,255,0.3); }

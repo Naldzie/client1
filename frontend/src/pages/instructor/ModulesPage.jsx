@@ -209,7 +209,12 @@ export default function ModulesPage() {
               <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--admin-text)' }}>Upload Review Module</h3>
               <button
                 onClick={closeModal}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, color: 'var(--admin-text-muted)', display: 'flex' }}
+                aria-label="Close"
+                style={{
+                  background: 'none', border: 'none', cursor: 'pointer', color: 'var(--admin-text-muted)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  width: 40, height: 40, borderRadius: 10, flexShrink: 0,
+                }}
               >
                 <X size={18} />
               </button>
