@@ -9,6 +9,7 @@ import authApi from '../api/authApi';
 import axiosInstance from '../api/axiosInstance';
 import { showAlert } from '../utils/alerts';
 import { majorsFor } from '../utils/majors';
+import PasswordStrength from './PasswordStrength';
 import '../styles/AuthModal.css';
 
 const ROLE_REDIRECT = {
@@ -23,6 +24,7 @@ const DEPARTMENTS = [
 ];
 
 const RESEND_SECONDS = 60;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function extractErrorMessage(err, fallback) {
   const data = err.response?.data;
@@ -170,6 +172,16 @@ const AuthModal = () => {
   const [code, setCode]               = useState('');
   const [cooldown, setCooldown]       = useState(0);
 
+  // ── Forgot password step ──
+  // forgotStep: null = nasa login | 'request' = email lang | 'reset' = code + bagong password
+  const [forgotStep, setForgotStep]        = useState(null);
+  const [forgotEmail, setForgotEmail]      = useState('');
+  const [resetCode, setResetCode]          = useState('');
+  const [resetPw, setResetPw]              = useState('');
+  const [resetPwConfirm, setResetPwConfirm] = useState('');
+  const [showResetPw, setShowResetPw]          = useState(false);
+  const [showResetPwConfirm, setShowResetPwConfirm] = useState(false);
+
   useEffect(() => {
     if (cooldown <= 0) return undefined;
     const id = setTimeout(() => setCooldown((c) => c - 1), 1000);
@@ -197,6 +209,13 @@ const AuthModal = () => {
     setNotice('');
     setVerifyEmail(null);
     setCode('');
+    setForgotStep(null);
+    setForgotEmail('');
+    setResetCode('');
+    setResetPw('');
+    setResetPwConfirm('');
+    setShowResetPw(false);
+    setShowResetPwConfirm(false);
     setCooldown(0);
     setAuthModal(false);
   };
@@ -341,8 +360,116 @@ const AuthModal = () => {
   const handleResend = async () => {
     if (cooldown > 0 || !verifyEmail) return;
     try {
-      await axiosInstance.post('/auth/resend-code', { email: verifyEmail });
+      await axiosInstance.post('/auth/resend-code', { email: verifyEmail, purpose: 'email' });
       setNotice(`A new code was sent to ${verifyEmail}.`);
+      setError('');
+      setCooldown(RESEND_SECONDS);
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Could not resend the code.'));
+    }
+  };
+
+  // ── Forgot password ──
+  const startForgot = () => {
+    setForgotStep('request');
+    setForgotEmail(formData.email || '');   // i-pre-fill kung may tinype na sa login
+    setError('');
+    setNotice('');
+    setCooldown(0);
+  };
+
+  const backToLogin = () => {
+    setForgotStep(null);
+    setForgotEmail('');
+    setResetCode('');
+    setResetPw('');
+    setResetPwConfirm('');
+    setError('');
+    setNotice('');
+    setCooldown(0);
+    setAuthModal(true, 'login');
+  };
+
+  const handleForgotRequest = async (e) => {
+    e.preventDefault();
+    const target = forgotEmail.trim().toLowerCase();
+    if (!EMAIL_RE.test(target)) {
+      setError('Enter a valid email address.');
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      setError('');
+      const res = await authApi.forgotPassword({ email: target });
+      setForgotStep('reset');
+      setResetCode('');
+      setResetPw('');
+      setResetPwConfirm('');
+      if (res.email_sent) {
+        setNotice(`We sent a 6-digit reset code to ${target}. It expires in 10 minutes.`);
+        setCooldown(RESEND_SECONDS);
+      } else {
+        setNotice('We could not send the email right now. Tap "Resend code" to try again.');
+        setCooldown(0);
+      }
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Could not send the reset code.'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleForgotReset = async (e) => {
+    e.preventDefault();
+    const target = forgotEmail.trim().toLowerCase();
+
+    if (resetCode.length !== 6) {
+      setError('Enter the 6-digit code.');
+      return;
+    }
+    if (resetPw.length < 8) {
+      setError('Password must be at least 8 characters.');
+      return;
+    }
+    if (resetPw !== resetPwConfirm) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      setError('');
+      await authApi.resetPassword({ email: target, code: resetCode, password: resetPw });
+
+      showAlert('Your password has been updated. Sign in with your new password.', 'success', {
+        title: 'Password Reset',
+        confirmButtonText: 'Sign In',
+      });
+
+      // Balik sa login, may email na pero walang password
+      setFormData((p) => ({ ...p, email: target, password: '', confirmPassword: '' }));
+      setForgotStep(null);
+      setForgotEmail('');
+      setResetCode('');
+      setResetPw('');
+      setResetPwConfirm('');
+      setShowResetPw(false);
+      setShowResetPwConfirm(false);
+      setNotice('');
+      setAuthModal(true, 'login');
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Invalid or expired code.'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleForgotResend = async () => {
+    if (cooldown > 0 || !forgotEmail) return;
+    try {
+      await authApi.resendCode({ email: forgotEmail.trim().toLowerCase(), purpose: 'reset' });
+      setNotice(`A new reset code was sent to ${forgotEmail}.`);
       setError('');
       setCooldown(RESEND_SECONDS);
     } catch (err) {
@@ -354,9 +481,15 @@ const AuthModal = () => {
 
   const title = verifyEmail
     ? 'Verify Your Email'
+    : forgotStep === 'request' ? 'Forgot Password'
+    : forgotStep === 'reset' ? 'Reset Password'
     : activeView === 'login' ? 'Institutional Login' : 'Student Registration';
   const subtitle = verifyEmail
     ? 'Enter the 6-digit code we emailed you'
+    : forgotStep === 'request'
+      ? "Enter your email and we'll send you a 6-digit code"
+    : forgotStep === 'reset'
+      ? 'Enter the code and choose a new password'
     : activeView === 'login'
       ? 'Sign in with your EduAssess account'
       : 'Create your EduAssess student account';
@@ -440,6 +573,78 @@ const AuthModal = () => {
                 </button>
               </motion.div>
             </form>
+          ) : forgotStep ? (
+            forgotStep === 'request' ? (
+              <form onSubmit={handleForgotRequest}>
+                <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="form-step-wrapper">
+                  <InputField
+                    id="auth-forgot-email"
+                    label="Email address"
+                    icon={Mail}
+                    type="email"
+                    placeholder="you@example.com"
+                    value={forgotEmail}
+                    onChange={(e) => { setForgotEmail(e.target.value); if (error) setError(''); }}
+                    autoComplete="email"
+                    autoFocus
+                  />
+                  <SubmitButton text="Send Reset Code" loadingText="Sending..." loading={isLoading} disabled={isLoading} />
+                </motion.div>
+              </form>
+            ) : (
+              <form onSubmit={handleForgotReset}>
+                <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="form-step-wrapper">
+                  <InputField
+                    id="auth-reset-code"
+                    label="Verification code"
+                    icon={ShieldCheck}
+                    type="text"
+                    placeholder="6-digit code"
+                    value={resetCode}
+                    onChange={(e) => {
+                      setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                      if (error) setError('');
+                    }}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    className="sans-input auth-code-input"
+                    autoFocus
+                  />
+                  <PasswordField
+                    id="auth-reset-password"
+                    label="New password"
+                    placeholder="Enter a new password"
+                    value={resetPw}
+                    onChange={(e) => { setResetPw(e.target.value); if (error) setError(''); }}
+                    show={showResetPw}
+                    onToggle={() => setShowResetPw((v) => !v)}
+                    autoComplete="new-password"
+                  />
+                  <PasswordStrength value={resetPw} />
+                  <PasswordField
+                    id="auth-reset-confirm"
+                    label="Confirm new password"
+                    placeholder="Re-enter the new password"
+                    value={resetPwConfirm}
+                    onChange={(e) => { setResetPwConfirm(e.target.value); if (error) setError(''); }}
+                    show={showResetPwConfirm}
+                    onToggle={() => setShowResetPwConfirm((v) => !v)}
+                    autoComplete="new-password"
+                    hint={resetPwConfirm && resetPwConfirm !== resetPw ? 'Passwords do not match yet.' : undefined}
+                  />
+                  <SubmitButton text="Reset Password" loadingText="Resetting..." loading={isLoading} disabled={isLoading} />
+                  <button
+                    type="button"
+                    className="auth-text-btn"
+                    onClick={handleForgotResend}
+                    disabled={cooldown > 0}
+                  >
+                    {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
+                  </button>
+                </motion.div>
+              </form>
+            )
           ) : (
             <form onSubmit={activeView === 'login' ? handleLogin : handleRegister}>
               <motion.div
@@ -471,6 +676,9 @@ const AuthModal = () => {
                       onToggle={() => setShowPw((v) => !v)}
                       autoComplete="current-password"
                     />
+                    <button type="button" className="auth-text-btn auth-forgot-link" onClick={startForgot}>
+                      Forgot password?
+                    </button>
                     <SubmitButton text="Sign In" loadingText="Signing in..." loading={isLoading} disabled={isLoading} />
                   </>
                 ) : (
@@ -523,6 +731,7 @@ const AuthModal = () => {
                       autoComplete="new-password"
                       hint="At least 8 characters."
                     />
+                    <PasswordStrength value={formData.password} />
                     <PasswordField
                       id="auth-reg-confirm"
                       label="Confirm password"
@@ -543,7 +752,11 @@ const AuthModal = () => {
 
           <div className="modal-footer">
             <span className="auth-footer-text">
-              {verifyEmail ? 'Wrong email?' : activeView === 'login' ? 'New to EduAssess?' : 'Already have an account?'}
+              {verifyEmail
+                ? 'Wrong email?'
+                : forgotStep
+                  ? 'Remember your password?'
+                  : activeView === 'login' ? 'New to EduAssess?' : 'Already have an account?'}
             </span>{' '}
             <button
               className="toggle-view-link gold"
@@ -555,6 +768,8 @@ const AuthModal = () => {
                   setVerifyEmail(null);
                   setCode('');
                   setAuthModal(true, 'login');
+                } else if (forgotStep) {
+                  backToLogin();
                 } else {
                   setAuthModal(true, activeView === 'login' ? 'register' : 'login');
                 }
@@ -562,9 +777,11 @@ const AuthModal = () => {
             >
               {verifyEmail
                 ? 'Back to sign in'
-                : activeView === 'login'
-                  ? 'Create a student account'
-                  : 'Sign in'}
+                : forgotStep
+                  ? 'Back to sign in'
+                  : activeView === 'login'
+                    ? 'Create a student account'
+                    : 'Sign in'}
             </button>
           </div>
         </motion.div>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X, Eye, EyeOff } from 'lucide-react';
 import useAuthStore from '../auth/useAuthStore';
 import authApi from '../api/authApi';
+import PasswordStrength from './PasswordStrength';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const input = { width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 8, border: '1px solid #d4d0c8', fontSize: 13.5, fontFamily: 'inherit', background: '#fff', color: '#1c1917' };
@@ -82,8 +83,9 @@ export default function ProfileModal({ onClose }) {
                 {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
             </div>
-            <input style={{ ...input, marginBottom: 10 }} type={showPw ? 'text' : 'password'} placeholder="New password (min 8)" value={form.new_password} onChange={set('new_password')} />
-            <input style={input} type={showPw ? 'text' : 'password'} placeholder="Confirm new password" value={form.confirm} onChange={set('confirm')} />
+            <input style={{ ...input, marginBottom: 4 }} type={showPw ? 'text' : 'password'} placeholder="New password (min 8)" value={form.new_password} onChange={set('new_password')} />
+            <PasswordStrength value={form.new_password} />
+            <input style={{ ...input, marginTop: 10 }} type={showPw ? 'text' : 'password'} placeholder="Confirm new password" value={form.confirm} onChange={set('confirm')} />
           </div>
         </div>
 

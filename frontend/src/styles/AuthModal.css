@@ -385,6 +385,16 @@
 .auth-text-btn:hover:not(:disabled) { background: rgba(10, 31, 68, 0.06); }
 .auth-text-btn:disabled { color: var(--text-light); cursor: default; }
 
+/* "Forgot password?" — nakahanay sa kanan, ilalim ng password field */
+.auth-forgot-link {
+  align-self: flex-end;
+  margin: -6px 0 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-light, #8a8f98);
+}
+.auth-forgot-link:hover:not(:disabled) { color: var(--prmsu-navy); }
+
 .modal-footer { margin-top: 24px; padding-top: 18px; font-size: 0.85rem; }
 .auth-footer-text { color: var(--text-light); }
 .toggle-view-link.gold {

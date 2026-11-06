@@ -293,15 +293,29 @@ class ActivityLog(models.Model):
 
 
 class EmailVerification(models.Model):
-    """Isang active 6-digit code per user. Naka-hash ang code."""
+    """Isang active 6-digit code per user. Naka-hash ang code.
+
+    purpose: kung ano ang sinasaklawan ng code —
+      'email'  = email verification (bagong registration)
+      'reset'  = forgot-password / password reset
+    Hindi puwedeng gamitin ang reset code sa verify-email, at vice versa.
+    """
+    PURPOSE_EMAIL = 'email'
+    PURPOSE_RESET = 'reset'
+    PURPOSE_CHOICES = (
+        (PURPOSE_EMAIL, 'Email verification'),
+        (PURPOSE_RESET, 'Password reset'),
+    )
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='email_verification')
+    purpose = models.CharField(max_length=20, choices=PURPOSE_CHOICES, default=PURPOSE_EMAIL)
     code_hash = models.CharField(max_length=128)
     expires_at = models.DateTimeField()
     attempts = models.PositiveSmallIntegerField(default=0)
     last_sent_at = models.DateTimeField(default=timezone.now)
 
     def __str__(self):
-        return f'Verification for {self.user.email}'
+        return f'{self.get_purpose_display()} for {self.user.email}'
 
 
 # ── Login attempt limit ────────────────────────────────────────────────────

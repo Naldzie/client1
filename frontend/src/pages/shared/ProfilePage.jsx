@@ -6,6 +6,7 @@ import { Camera, Trash2, Eye, EyeOff, Save, Lock } from 'lucide-react';
 import useAuthStore from '../../auth/useAuthStore';
 import authApi from '../../api/authApi';
 import UserAvatar from '../../components/UserAvatar';
+import PasswordStrength from '../../components/PasswordStrength';
 import { majorsFor } from '../../utils/majors';
 import './profile.css';
 
@@ -234,6 +235,7 @@ export default function ProfilePage({ area = 'user' }) {
                 <input className="pf-input" type={showPw ? 'text' : 'password'} placeholder="New password (min 8)" value={form.new_password} onChange={set('new_password')} autoComplete="new-password" />
                 <input className="pf-input" type={showPw ? 'text' : 'password'} placeholder="Confirm new password" value={form.confirm} onChange={set('confirm')} autoComplete="new-password" />
               </div>
+              <PasswordStrength value={form.new_password} />
 
               <div className="pf-actions">
                 <button type="submit" className="pf-btn pf-btn-primary" disabled={saving}>

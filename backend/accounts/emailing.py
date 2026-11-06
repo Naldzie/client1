@@ -17,9 +17,11 @@ RESEND_COOLDOWN_SECONDS = 60
 MAX_ATTEMPTS = 5
 
 
-def seconds_until_resend(user):
+def seconds_until_resend(user, purpose=EmailVerification.PURPOSE_EMAIL):
     ev = EmailVerification.objects.filter(user=user).first()
-    if not ev:
+    # Ibang purpose ang hinihiling (hal. email code ang nasa db, reset ang kailangan)
+    # -> walang cooldown, puwedeng ipadala agad ang bagong code.
+    if not ev or ev.purpose != purpose:
         return 0
     elapsed = (timezone.now() - ev.last_sent_at).total_seconds()
     return max(0, int(RESEND_COOLDOWN_SECONDS - elapsed))
@@ -70,33 +72,48 @@ def _deliver(to_email, to_name, subject, text):
     )
 
 
-def send_verification_code(user):
+def send_verification_code(user, purpose=EmailVerification.PURPOSE_EMAIL):
     code = f'{secrets.randbelow(10 ** 6):06d}'
     EmailVerification.objects.update_or_create(
         user=user,
         defaults={
+            'purpose': purpose,
             'code_hash': make_password(code),
             'expires_at': timezone.now() + timedelta(minutes=CODE_TTL_MINUTES),
             'attempts': 0,
             'last_sent_at': timezone.now(),
         },
     )
-    _deliver(
-        user.email,
-        user.name,
-        'Your EduAssess verification code',
-        (
+
+    if purpose == EmailVerification.PURPOSE_RESET:
+        subject = 'Your EduAssess password reset code'
+        body = (
+            f'Hi {user.name},\n\n'
+            f'Your EduAssess password reset code is {code}.\n'
+            f'It expires in {CODE_TTL_MINUTES} minutes.\n\n'
+            'If you did not request a password reset, you can ignore this email — '
+            'your password has not been changed.'
+        )
+    else:
+        subject = 'Your EduAssess verification code'
+        body = (
             f'Hi {user.name},\n\n'
             f'Your EduAssess verification code is {code}.\n'
             f'It expires in {CODE_TTL_MINUTES} minutes.\n\n'
             'If you did not create this account, you can ignore this email.'
-        ),
-    )
+        )
+
+    _deliver(user.email, user.name, subject, body)
 
 
-def check_code(user, code):
+def check_code(user, code, purpose=EmailVerification.PURPOSE_EMAIL):
     ev = EmailVerification.objects.filter(user=user).first()
-    if not ev or ev.expires_at < timezone.now() or ev.attempts >= MAX_ATTEMPTS:
+    if (
+        not ev
+        or ev.purpose != purpose        # reset code hindi puwedeng i-verify ang email, at iba pa
+        or ev.expires_at < timezone.now()
+        or ev.attempts >= MAX_ATTEMPTS
+    ):
         return False
     ev.attempts += 1
     ev.save(update_fields=['attempts'])

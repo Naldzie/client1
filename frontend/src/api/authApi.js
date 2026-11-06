@@ -19,6 +19,24 @@ const authApi = {
     return response.data;
   },
 
+  // Forgot password (1): magpadala ng 6-digit reset code sa email
+  forgotPassword: async ({ email }) => {
+    const response = await axiosInstance.post('/auth/forgot-password', { email });
+    return response.data;
+  },
+
+  // Forgot password (2): i-verify ang code at palitan ang password
+  resetPassword: async ({ email, code, password }) => {
+    const response = await axiosInstance.post('/auth/reset-password', { email, code, password });
+    return response.data;
+  },
+
+  // Magpadala ulit ng code — purpose: 'email' (registration) | 'reset' (forgot password)
+  resendCode: async ({ email, purpose = 'email' }) => {
+    const response = await axiosInstance.post('/auth/resend-code', { email, purpose });
+    return response.data;
+  },
+
   me: async () => {
     const response = await axiosInstance.get('/auth/me');
     return response.data;

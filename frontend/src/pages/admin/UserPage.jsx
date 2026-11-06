@@ -4,6 +4,7 @@ import { adminApi } from '../../api/adminApi';
 import useAuthStore from '../../auth/useAuthStore';
 import { majorsFor } from '../../utils/majors';
 import UserAvatar from '../../components/UserAvatar';
+import PasswordStrength from '../../components/PasswordStrength';
 import { showAlert, askConfirm } from '../../utils/alerts';
 import { SkeletonRows, EmptyState } from '../../components/ui/Feedback';
 
@@ -532,6 +533,7 @@ export default function UserPage() {
                       <RefreshCw size={13} />
                     </button>
                   </div>
+                  <PasswordStrength value={form.password} />
                 </div>
               )}
             </div>

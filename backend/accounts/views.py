@@ -14,8 +14,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from .activity import log_activity
 from .emailing import check_code, send_verification_code, seconds_until_resend
 from .models import (
-    ActivityLog, DEPT_CONTROLLABLE, DepartmentPermission, LoginAttempt,
-    LOGIN_ATTEMPTS_PER_WARNING, LOGIN_MAX_WARNINGS,
+    ActivityLog, DEPT_CONTROLLABLE, DepartmentPermission, EmailVerification,
+    LoginAttempt, LOGIN_ATTEMPTS_PER_WARNING, LOGIN_MAX_WARNINGS,
     RolePermission, SystemSettings, default_role_permissions, majors_for,
 )
 from .permissions import (
@@ -221,17 +221,134 @@ class ResendCodeView(APIView):
 
     def post(self, request):
         email = str(request.data.get('email') or '').strip().lower()
+        # purpose: 'email' (default) o 'reset' (forgot-password)
+        purpose = str(request.data.get('purpose') or EmailVerification.PURPOSE_EMAIL)
+        if purpose not in (EmailVerification.PURPOSE_EMAIL, EmailVerification.PURPOSE_RESET):
+            purpose = EmailVerification.PURPOSE_EMAIL
+
         user = User.objects.filter(email=email).first()
 
-        if user and not user.email_verified and seconds_until_resend(user) == 0:
-            try:
-                send_verification_code(user)
-            except Exception:
-                logger.exception('Failed to resend verification email to %s', email)
+        if user and seconds_until_resend(user, purpose) == 0:
+            # Verification code: verified accounts na — huwag ng isayang ang email.
+            # Reset code: kahit sinong active account (ito ang forgot-password).
+            allowed = (
+                purpose == EmailVerification.PURPOSE_RESET
+                or not user.email_verified
+            )
+            if allowed:
+                try:
+                    send_verification_code(user, purpose=purpose)
+                except Exception:
+                    logger.exception('Failed to resend %s code to %s', purpose, email)
 
         # Pareho laging sagot para hindi mahulaan kung registered ang email
+        message = (
+            'If the account exists, a new reset code was sent.'
+            if purpose == EmailVerification.PURPOSE_RESET
+            else 'If the account exists and is unverified, a new code was sent.'
+        )
+        return Response({'message': message}, status=status.HTTP_200_OK)
+
+
+class ForgotPasswordView(APIView):
+    """POST /auth/forgot-password — nagpapadala ng 6-digit code sa email
+    para makapag-set ng bagong password (hindi kailangan ng lumang password)."""
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        email = str(request.data.get('email') or '').strip().lower()
+        if not email:
+            return Response(
+                {'message': 'Email is required.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = User.objects.filter(email=email, is_active=True).first()
+
+        if not user:
+            # Walang ganoong account — pareho pa ring sagot para hindi mahulaan
+            # kung registered ang email (pinapakita rin ng frontend na "sent").
+            return Response(
+                {
+                    'message': (
+                        'If an active account exists for that email, a 6-digit reset code '
+                        'was sent. It expires in 10 minutes.'
+                    ),
+                    'email': email,
+                    'email_sent': True,
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        email_sent = False
+        if seconds_until_resend(user, EmailVerification.PURPOSE_RESET) > 0:
+            # May naipadalang code kamakailan — huwag ng isa pa (nasa cooldown pa).
+            email_sent = True
+        else:
+            try:
+                send_verification_code(user, purpose=EmailVerification.PURPOSE_RESET)
+                email_sent = True
+            except Exception:
+                # Hal. walang BREVO_API_KEY sa Render — lalabas sa logs, at
+                # ipinapakita sa user na hindi naipadala (para ma-retry).
+                logger.exception('Failed to send password reset email to %s', email)
+
+        # Pareho ang message laging — ang email_sent lang ang nagbabago
         return Response(
-            {'message': 'If the account exists and is unverified, a new code was sent.'},
+            {
+                'message': (
+                    'If an active account exists for that email, a 6-digit reset code '
+                    'was sent. It expires in 10 minutes.'
+                ),
+                'email': email,
+                'email_sent': email_sent,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class ResetPasswordView(APIView):
+    """POST /auth/reset-password — i-verify ang code, palitan ang password."""
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        email = str(request.data.get('email') or '').strip().lower()
+        code = str(request.data.get('code') or '').strip()
+        password = str(request.data.get('password') or '')
+
+        if not email or not code or not password:
+            return Response(
+                {'message': 'Email, code and new password are required.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if len(password) < 8:
+            return Response(
+                {'message': 'New password must be at least 8 characters.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = User.objects.filter(email=email).first()
+        if not user or not check_code(user, code, purpose=EmailVerification.PURPOSE_RESET):
+            return Response(
+                {'message': 'Invalid or expired code.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user.set_password(password)
+        user.save(update_fields=['password'])
+
+        # Para makapasok ulit kung na-ban / naabutan ng maling subok kanina
+        LoginAttempt.clear(email)
+
+        log_activity(
+            request, 'auth.password_reset',
+            f'Password reset via email code: {describe_account(user)}',
+            category='auth', department=user.department, actor=user,
+        )
+        return Response(
+            {'message': 'Password has been reset. You can sign in now.'},
             status=status.HTTP_200_OK,
         )
 
