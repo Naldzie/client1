@@ -408,3 +408,23 @@ class LoginAttempt(models.Model):
 
     def __str__(self):
         return f'{self.email} — {self.failed_attempts} failed, warning {self.warning_level}'
+
+
+class Notification(models.Model):
+    """In-app notification (bell sa admin header). Hal. kapag nag-upload ng review module ang instructor."""
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notifications',
+    )
+    kind = models.CharField(max_length=40, db_index=True)
+    title = models.CharField(max_length=255)
+    message = models.TextField(blank=True)
+    link = models.CharField(max_length=255, blank=True)
+    department = models.CharField(max_length=10, blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    read_at = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f'{self.recipient.email}: {self.title}'

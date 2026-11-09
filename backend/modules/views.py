@@ -2,7 +2,7 @@
 import mimetypes
 from urllib.parse import quote
 
-from django.db.models import Q
+from django.db.models import Count, Max, Q
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions, parsers, serializers
@@ -10,9 +10,11 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.activity import log_activity
+from accounts.notifications import notify_admins
 from accounts.models import User, SystemSettings, department_of_major
 from accounts.permissions import (
-    IsInstructor, CanViewReviewModules, apply_dept_scope, apply_major_scope, is_super_admin,
+    IsAdmin, IsInstructor, CanViewReviewModules, admin_department,
+    apply_dept_scope, apply_major_scope, is_super_admin,
 )
 from .models import Module, Announcement
 from .serializers import ModuleSerializer, AnnouncementSerializer
@@ -70,6 +72,13 @@ class ModuleListCreateView(generics.ListCreateAPIView):
                 department = user.department
         else:
             major = None
+            # GenEd/ProfEd: para lang sa department ng nag-upload (CTE → CTE students lang,
+            # CIT → CIT students lang). Super admin: puwedeng pumili; walang pinili = lahat.
+            if is_super_admin(user):
+                chosen = str(self.request.data.get('department') or '').strip().upper()
+                department = chosen if chosen in dict(User.DEPARTMENT_CHOICES) else None
+            else:
+                department = user.department
 
         upload = serializer.validated_data.get('file')
         module = serializer.save(
@@ -82,6 +91,52 @@ class ModuleListCreateView(generics.ListCreateAPIView):
             f'{", " + module.major if module.major else (", " + module.department if module.department else "")})',
             category='modules', department=module.department or user.department,
         )
+        # Para ma-monitor ng admin ang pag-comply ng instructors sa review modules
+        if not is_super_admin(user):
+            scope = module.major or module.department or 'all departments'
+            notify_admins(
+                'module.upload',
+                f'{user.name} uploaded a review module',
+                f'"{module.title}" — {module.category} ({scope})',
+                link='/admin/modules',
+                department=module.department or user.department,
+                exclude=user,
+            )
+
+
+class ModuleComplianceView(APIView):
+    """GET /admin/module-compliance — ilang review module na ang na-upload ng bawat instructor.
+    Super admin: lahat ng instructor. Department admin: instructors ng department niya lang."""
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        instructors = User.objects.filter(role=User.ROLE_INSTRUCTOR)
+        dept = admin_department(request.user)
+        if dept:
+            instructors = instructors.filter(department=dept)
+        instructors = instructors.annotate(
+            modules_count=Count('uploaded_modules'),
+            last_upload=Max('uploaded_modules__uploaded_at'),
+        ).order_by('department', 'name')
+
+        rows = [
+            {
+                'id': u.id,
+                'name': u.name,
+                'email': u.email,
+                'department': u.department,
+                'major': u.major,
+                'is_active': u.is_active,
+                'modules_count': u.modules_count,
+                'last_upload': u.last_upload.isoformat() if u.last_upload else None,
+            }
+            for u in instructors
+        ]
+        return Response({
+            'instructors': rows,
+            'total': len(rows),
+            'with_uploads': sum(1 for r in rows if r['modules_count'] > 0),
+        })
 
 
 class ModuleDetailView(generics.RetrieveUpdateDestroyAPIView):

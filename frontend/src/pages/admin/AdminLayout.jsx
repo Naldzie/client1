@@ -9,6 +9,7 @@ import authApi from '../../api/authApi';
 import UserAvatar from '../../components/UserAvatar';
 import BrandLogo from '../../components/BrandLogo';
 import ThemeToggle from '../../components/ThemeToggle';
+import NotificationBell from '../../components/NotificationBell';
 import useMobileDrawer from '../../hooks/useMobileDrawer';
 import '../../styles/dept-theme.css';
 import './admin.css';
@@ -104,6 +105,7 @@ export default function AdminLayout() {
             <span>EduAssess</span>
             <span>{panelLabel}</span>
           </div>
+          <NotificationBell />
           <ThemeToggle />
           <button type="button" className="shell-sidebar-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">
             <X size={18} />

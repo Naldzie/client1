@@ -50,6 +50,12 @@ export const examApi = {
     return response.data;
   },
 
+  // Student: naka-assign na set, status at lock ng bawat category (GenEd → ProfEd → Major)
+  getExamPlan: async () => {
+    const response = await axiosInstance.get('/exams/plan');
+    return response.data;
+  },
+
   getExamById: async (examId) => {
     const response = await axiosInstance.get(`/exams/${examId}`);
     return response.data;

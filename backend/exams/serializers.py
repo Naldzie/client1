@@ -3,8 +3,26 @@ from rest_framework import serializers
 from accounts.models import MAJOR_CHOICES, department_of_major
 from .models import (
     Choice, Exam, ExamAttempt, ExamConfig, Question,
-    MAJOR_TARGET_CHOICES, MAX_QUESTIONS_PER_EXAM, count_attempts, in_progress_attempt,
+    MAJOR_TARGET_CHOICES, MAX_QUESTIONS_PER_EXAM, MAX_QUESTIONS_PER_SET, SET_NUMBERS,
+    count_attempts, in_progress_attempt,
 )
+
+
+def _check_set_capacity(user, category, set_number, major, exclude_pk=None):
+    """Hanggang 180 questions bawat set, bawat category (at bawat major), bawat instructor."""
+    if user is None or not getattr(user, 'is_authenticated', False):
+        return
+    qs = Question.objects.filter(created_by=user, category=category, set_number=set_number)
+    if category == 'Major':
+        qs = qs.filter(major=major)
+    if exclude_pk is not None:
+        qs = qs.exclude(pk=exclude_pk)
+    if qs.count() >= MAX_QUESTIONS_PER_SET:
+        where = f'{category}{" (" + major + ")" if category == "Major" and major else ""}'
+        raise serializers.ValidationError({
+            'set_number': f'{where} Set {set_number} already has {MAX_QUESTIONS_PER_SET} questions '
+                          f'(the maximum). Choose another set.'
+        })
 
 
 def _check_major_for_user(major, user):
@@ -35,6 +53,8 @@ class QuestionSerializer(serializers.Serializer):
     category = serializers.ChoiceField(choices=['GenEd', 'ProfEd', 'Major'])
     subject = serializers.CharField(required=False, allow_blank=True)
     difficulty = serializers.ChoiceField(choices=['Easy', 'Medium', 'Hard'], required=False, default='Medium')
+    # Set 1/2/3 ng category. Default: Set 1 (o ang dati nitong set kapag edit).
+    set_number = serializers.ChoiceField(choices=SET_NUMBERS, required=False)
     choices = serializers.ListField(child=serializers.CharField(allow_blank=True), min_length=4, max_length=4)
     answer = serializers.IntegerField(min_value=0, max_value=3)
     explanation = serializers.CharField(required=False, allow_blank=True)
@@ -63,6 +83,20 @@ class QuestionSerializer(serializers.Serializer):
         else:
             attrs['major'] = None
             attrs['department'] = None
+
+        set_number = attrs.get('set_number') or (self.instance.set_number if self.instance else 1)
+        attrs['set_number'] = set_number
+        unchanged = (
+            self.instance is not None
+            and self.instance.category == category
+            and self.instance.set_number == set_number
+            and (category != 'Major' or self.instance.major == attrs['major'])
+        )
+        if not unchanged:
+            _check_set_capacity(
+                user, category, set_number, attrs['major'],
+                exclude_pk=self.instance.pk if self.instance else None,
+            )
         return attrs
 
     def to_representation(self, instance):
@@ -71,6 +105,7 @@ class QuestionSerializer(serializers.Serializer):
             'id': instance.id,
             'question': instance.text,
             'category': instance.category,
+            'set_number': instance.set_number,
             'subject': instance.subject,
             'difficulty': instance.difficulty,
             'choices': [c.text for c in choice_objs],
@@ -95,6 +130,7 @@ class QuestionSerializer(serializers.Serializer):
             subject=validated_data.get('subject', ''),
             difficulty=validated_data.get('difficulty', 'Medium'),
             explanation=validated_data.get('explanation', ''),
+            set_number=validated_data.get('set_number') or 1,
             created_by=user,
             major=validated_data.get('major'),
             department=validated_data.get('department'),
@@ -114,6 +150,7 @@ class QuestionSerializer(serializers.Serializer):
         instance.subject = validated_data.get('subject', instance.subject)
         instance.difficulty = validated_data.get('difficulty', instance.difficulty)
         instance.explanation = validated_data.get('explanation', instance.explanation)
+        instance.set_number = validated_data.get('set_number') or instance.set_number
 
         # validate() ang nag-aayos ng major/department ayon sa category
         instance.major = validated_data.get('major')
@@ -146,6 +183,20 @@ class ExamSerializer(serializers.ModelSerializer):
     attempts_used = serializers.SerializerMethodField()
     attempt_in_progress = serializers.SerializerMethodField()
     createdBy = serializers.SerializerMethodField()
+    # Student lang (galing sa ExamListCreateView): naka-lock hangga't hindi tapos ang naunang category
+    sequence_locked = serializers.SerializerMethodField()
+    sequence_reason = serializers.SerializerMethodField()
+
+    def _plan_entry(self, obj):
+        return (self.context.get('exam_plan') or {}).get(obj.id)
+
+    def get_sequence_locked(self, obj):
+        entry = self._plan_entry(obj)
+        return bool(entry and entry['locked'])
+
+    def get_sequence_reason(self, obj):
+        entry = self._plan_entry(obj)
+        return entry['locked_reason'] if entry else ''
 
     def get_attempt_in_progress(self, obj):
         # Student lang: may naka-save (save & resume) na hindi pa tapos na attempt
@@ -174,10 +225,10 @@ class ExamSerializer(serializers.ModelSerializer):
     class Meta:
         model = Exam
         fields = [
-            'id', 'title', 'description', 'category', 'status',
+            'id', 'title', 'description', 'category', 'set_number', 'status',
             'duration_minutes', 'passing_score', 'is_active',
             'questions', 'question_ids', 'major', 'department', 'created_at', 'attempts_used',
-            'attempt_in_progress', 'createdBy',
+            'attempt_in_progress', 'createdBy', 'sequence_locked', 'sequence_reason',
         ]
 
     def validate(self, attrs):
@@ -199,6 +250,18 @@ class ExamSerializer(serializers.ModelSerializer):
                 'question_ids': f'An exam can have at most {MAX_QUESTIONS_PER_EXAM} questions '
                                 f'(you selected {len(selected)}).'
             })
+
+        # Ang questions ng exam ay dapat galing sa parehong set
+        set_number = attrs.get('set_number') or (self.instance.set_number if self.instance else 1)
+        if selected is None and self.instance is not None and 'set_number' in attrs:
+            selected = list(self.instance.questions.all())
+        if selected:
+            wrong = [q for q in selected if q.set_number != set_number]
+            if wrong:
+                raise serializers.ValidationError({
+                    'question_ids': f'{len(wrong)} selected question(s) are not in Set {set_number}. '
+                                    f'Only Set {set_number} questions can be added to this exam.'
+                })
         return attrs
 
 

@@ -14,10 +14,12 @@ from .views import (
     InstructorQuestionBulkDeleteView,
     InstructorQuestionDetailView,
     InstructorQuestionListCreateView,
+    StudentExamPlanView,
 )
 
 urlpatterns = [
     path('exams', ExamListCreateView.as_view(), name='exam-list'),
+    path('exams/plan', StudentExamPlanView.as_view(), name='exam-plan'),
     path('exams/<int:pk>', ExamDetailView.as_view(), name='exam-detail'),
     path('exams/<int:pk>/progress', ExamProgressView.as_view(), name='exam-progress'),
     path('exams/history', ExamAttemptListCreateView.as_view(), name='exam-history'),

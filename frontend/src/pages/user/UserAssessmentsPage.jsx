@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { BarChart2, TrendingDown, TrendingUp, Filter, LayoutGrid, List } from 'lucide-react';
 import useExamHistory from '../../hooks/useExamHistory';
 import { PageLoader } from '../../components/ui/Feedback';
+import { formatExamDate } from '../../utils/formatDate';
 
 const CATEGORY_BADGE = {
   GenEd:  'u-badge u-badge-success',
@@ -99,7 +100,8 @@ export default function UserAssessmentsPage() {
 
   const filtered  = filter === 'All' ? history : history.filter((h) => h.short === filter);
   const attempts  = attemptSummary(history);
-  const avgScore  = history.length > 0 ? Math.round(history.reduce((a, h) => a + h.percentage, 0) / history.length) : 0;
+  // Inalis ang "Avg. Score" (lahat ng category) — nakakalito kapag marami nang attempt.
+  const categoriesTaken = new Set(history.map((h) => h.short)).size;
   const passCount = history.filter((h) => h.passed).length;
   const bestAttempt = history.length > 0 ? history.reduce((best, h) => h.percentage > best.percentage ? h : best) : null;
   const weakAreas = getWeakAreas(history);
@@ -165,7 +167,7 @@ export default function UserAssessmentsPage() {
         <div className="user-stats-grid" style={{ marginBottom: 24 }}>
           {[
             { label: 'Total Exams',  value: history.length,                          color: 'blue'   },
-            { label: 'Avg. Score',   value: `${avgScore}%`,                          color: 'green'  },
+            { label: 'Categories',   value: `${categoriesTaken}/3 taken`,            color: 'green'  },
             { label: 'Passed',       value: `${passCount}/${history.length}`,        color: 'purple' },
             { label: 'Best Score',   value: bestAttempt ? `${bestAttempt.score}/${bestAttempt.total}` : '—', color: 'amber'  },
           ].map(({ label, value, color }) => (
@@ -242,7 +244,7 @@ export default function UserAssessmentsPage() {
                       </td>
                       <td><span className={h.passed ? 'u-badge u-badge-success' : 'u-badge u-badge-danger'}>{h.passed ? '✓ Passed' : '✗ Failed'}</span></td>
                       <td style={{ fontSize: 12, color: 'var(--user-text-muted)' }}>
-                        {new Date(h.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                        {formatExamDate(h.date)}
                       </td>
                     </tr>
                   ))}

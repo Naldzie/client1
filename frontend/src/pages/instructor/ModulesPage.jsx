@@ -264,6 +264,12 @@ export default function ModulesPage() {
                 </select>
               </div>
 
+              {user?.department && (
+                <p style={{ margin: '-6px 0 16px', fontSize: 12, color: 'var(--admin-text-muted)' }}>
+                  Only <strong>{user.department}</strong> students will see this module.
+                </p>
+              )}
+
               {form.category === 'Major' && lockedMajor && (
                 <p style={{ margin: '-6px 0 16px', fontSize: 12, color: 'var(--admin-text-muted)' }}>
                   This module will be tagged to your major: <strong>{lockedMajor}</strong>

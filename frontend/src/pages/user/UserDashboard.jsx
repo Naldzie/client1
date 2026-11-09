@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ClipboardList, TrendingUp, CheckCircle, Clock, Zap, Award, AlertCircle, BarChart2, ChevronRight } from 'lucide-react';
+import { ClipboardList, Layers, CheckCircle, Clock, Zap, Award, AlertCircle, BarChart2, ChevronRight } from 'lucide-react';
 import useAuthStore from '../../auth/useAuthStore';
 import useExamHistory from '../../hooks/useExamHistory';
 import { LET_CATEGORIES, GWA_WEIGHTS, PASSING_GWA, computeGwa, fmt } from '../../utils/gwa';
 import { PageLoader, EmptyState } from '../../components/ui/Feedback';
+import AssignedExamsCard from '../../components/AssignedExamsCard';
+import { formatExamDate } from '../../utils/formatDate';
 
 const CATEGORY_BADGE = {
   GenEd:  'u-badge u-badge-success',
@@ -43,13 +45,13 @@ export default function UserDashboard() {
 
   const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
   const attemptsThisWeek = history.filter((h) => new Date(h.date).getTime() > sevenDaysAgo).length;
-  const avgScore = history.length > 0
-    ? Math.round(history.reduce((sum, h) => sum + h.percentage, 0) / history.length)
-    : null;
+  // Inalis ang "Avg. Score" (lahat ng category) — nakakalito kapag marami nang attempt.
+  // Ilang category (GenEd/ProfEd/Major) na ang natapos.
+  const categoriesDone = LET_CATEGORIES.filter((cat) => history.some((h) => h.short === cat)).length;
 
   const STATS = [
     { label: 'Exams Taken',       value: String(history.length),                sub: `${attemptsThisWeek} this week`, icon: ClipboardList, color: 'blue'   },
-    { label: 'Avg. Score',        value: avgScore !== null ? `${avgScore}%` : '—', sub: 'All categories',              icon: TrendingUp,    color: 'green'  },
+    { label: 'Categories Done',   value: `${categoriesDone} / ${LET_CATEGORIES.length}`, sub: 'GenEd → ProfEd → Major', icon: Layers,        color: 'green'  },
     { label: 'Modules Completed', value: '8',                                   sub: 'of 24 total',                   icon: CheckCircle,   color: 'purple' },
     { label: 'Study Time',        value: '14h',                                 sub: 'Total logged',                  icon: Clock,         color: 'amber'  },
   ];
@@ -57,7 +59,7 @@ export default function UserDashboard() {
   const recentScores = history.slice(0, 5).map((h) => ({
     exam: h.label,
     score: h.percentage,
-    date: new Date(h.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+    date: formatExamDate(h.date),
     category: h.short,
   }));
 
@@ -99,6 +101,9 @@ export default function UserDashboard() {
             </div>
           ))}
         </div>
+
+        {/* ── Assigned sets + unlock status ── */}
+        <AssignedExamsCard />
 
         {/* ── Overall GWA ── */}
         <div className="user-card u-section">
@@ -161,7 +166,7 @@ export default function UserDashboard() {
                         <div className="u-area-pct">{attempt.percentage}%</div>
                         <div className="u-area-meta">× {GWA_WEIGHTS[cat]} = {fmt(letStanding.weighted[cat])} pts</div>
                         <div className="u-area-meta">
-                          {new Date(attempt.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                          {formatExamDate(attempt.date, { year: false })}
                         </div>
                       </div>
                     );

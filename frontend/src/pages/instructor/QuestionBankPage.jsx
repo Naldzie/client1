@@ -13,6 +13,10 @@ import { PageLoader, EmptyState } from '../../components/ui/Feedback';
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
 const CATEGORIES = ['All', 'GenEd', 'ProfEd', 'Major'];
+// Bawat category ay may Set 1, 2 at 3 — hanggang 180 questions bawat set (dapat tugma sa backend).
+const SETS = [1, 2, 3];
+const MAX_PER_SET = 180;
+const CATEGORY_LABELS = { GenEd: 'General Education', ProfEd: 'Professional Education', Major: 'Major / Specialization' };
 
 // Pulls text out of a PDF while preserving line breaks (detected via
 // vertical position changes between text fragments).
@@ -198,6 +202,7 @@ const EMPTY_FORM = {
   choices: ['', '', '', ''], answer: 0, explanation: '',
   choice_explanations: ['', '', '', ''],
   major: '',
+  set_number: 1,
 };
 
 export default function QuestionBankPage() {
@@ -206,6 +211,7 @@ export default function QuestionBankPage() {
 
   const [search, setSearch]       = useState('');
   const [filter, setFilter]       = useState('All');
+  const [activeSet, setActiveSet] = useState('All'); // 'All' | 1 | 2 | 3
   const [showModal, setShowModal] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [pdfExtracting, setPdfExtracting] = useState(false);
@@ -216,6 +222,7 @@ export default function QuestionBankPage() {
   const [pdfSubject, setPdfSubject] = useState('');
   const [pdfDifficulty, setPdfDifficulty] = useState('Medium');
   const [pdfMajor, setPdfMajor] = useState('');
+  const [pdfSet, setPdfSet] = useState(1);
   const [pdfCopied, setPdfCopied] = useState(false);
   const [showPdfRaw, setShowPdfRaw] = useState(false);
   const pdfRef = useRef();
@@ -229,13 +236,27 @@ export default function QuestionBankPage() {
   const filtered = questions.filter((q) => {
     const matchSearch = q.question.toLowerCase().includes(search.toLowerCase());
     const matchCat    = filter === 'All' || q.category === filter;
-    return matchSearch && matchCat;
+    const matchSet    = activeSet === 'All' || (q.set_number || 1) === activeSet;
+    return matchSearch && matchCat && matchSet;
   });
 
-  // Every question in the selected category (ignores the search box).
+  // Every question in the selected category (+ set, kung may napili) — ignores the search box.
   const categoryQuestions = filter === 'All'
     ? []
-    : questions.filter((q) => q.category === filter);
+    : questions.filter((q) => q.category === filter && (activeSet === 'All' || (q.set_number || 1) === activeSet));
+  const categoryLabel = activeSet === 'All' ? filter : `${filter} Set ${activeSet}`;
+
+  // Bilang ng questions bawat category at set (para sa overview cards)
+  const setCounts = {};
+  questions.forEach((q) => {
+    const key = `${q.category}-${q.set_number || 1}`;
+    setCounts[key] = (setCounts[key] || 0) + 1;
+  });
+  const countFor = (cat, set) => setCounts[`${cat}-${set}`] || 0;
+  const pickSet = (cat, set) => {
+    setFilter(cat);
+    setActiveSet(set);
+  };
 
   const openAdd = () => {
     setEditItem(null);
@@ -253,6 +274,7 @@ export default function QuestionBankPage() {
         ? [...q.choice_explanations]
         : ['', '', '', ''],
       major: q.major || '',
+      set_number: q.set_number || 1,
     });
     setShowModal(true);
   };
@@ -351,7 +373,7 @@ export default function QuestionBankPage() {
     const count = categoryQuestions.length;
     return runBulkDelete(
       categoryQuestions.map((q) => q.id),
-      `Delete ALL ${count} ${filter} question${count === 1 ? '' : 's'}?\n\n` +
+      `Delete ALL ${count} ${categoryLabel} question${count === 1 ? '' : 's'}?\n\n` +
       `They will also be removed from any exam that includes them. This cannot be undone.`
     );
   };
@@ -411,6 +433,7 @@ export default function QuestionBankPage() {
         subject: pdfSubject.trim() || (pdfCategory === 'Major' ? pdfMajor : pdfCategory),
         difficulty: pdfDifficulty,
         major: pdfCategory === 'Major' ? pdfMajor : null,
+        set_number: pdfSet,
       })));
       closeImport();
     } catch (err) {
@@ -440,12 +463,59 @@ export default function QuestionBankPage() {
       </div>
 
       <div className="inst-content">
+        {/* ── Sets overview: bawat category ay may Set 1, 2, 3 (max 180 bawat isa) ── */}
+        <div className="qb-sets-grid">
+          {['GenEd', 'ProfEd', 'Major'].map((cat) => {
+            const total = SETS.reduce((sum, n) => sum + countFor(cat, n), 0);
+            return (
+              <div className="inst-card qb-set-card" key={cat}>
+                <div className="qb-set-card-head">
+                  <h3>{CATEGORY_LABELS[cat]}</h3>
+                  <span className="inst-badge inst-badge-blue">{total} question{total === 1 ? '' : 's'}</span>
+                </div>
+                <div className="qb-set-row">
+                  {SETS.map((n) => {
+                    const count = countFor(cat, n);
+                    const active = filter === cat && activeSet === n;
+                    const pct = Math.min(100, Math.round((count / MAX_PER_SET) * 100));
+                    return (
+                      <button
+                        type="button"
+                        key={n}
+                        className={`qb-set-cell ${active ? 'active' : ''} ${count >= MAX_PER_SET ? 'full' : ''}`}
+                        onClick={() => pickSet(cat, n)}
+                        title={`Show ${cat} Set ${n}`}
+                      >
+                        <span className="qb-set-name">Set {n}</span>
+                        <span className="qb-set-count">{count}<small> / {MAX_PER_SET}</small></span>
+                        <span className="qb-set-bar"><span style={{ width: `${pct}%` }} /></span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {cat === 'Major' && (
+                  <p className="qb-set-note">Major limit is {MAX_PER_SET} per set for each major.</p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
         <div className="inst-card">
           <div className="inst-card-header">
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               {CATEGORIES.map((cat) => (
                 <button key={cat} className={`inst-btn inst-btn-sm ${filter === cat ? 'inst-btn-primary' : 'inst-btn-secondary'}`} onClick={() => setFilter(cat)}>{cat}</button>
               ))}
+              <select
+                className="inst-form-select qb-set-select"
+                value={activeSet}
+                onChange={(e) => setActiveSet(e.target.value === 'All' ? 'All' : Number(e.target.value))}
+                aria-label="Filter by set"
+              >
+                <option value="All">All sets</option>
+                {SETS.map((n) => <option key={n} value={n}>Set {n}</option>)}
+              </select>
               {selectedIds.length > 0 && (
                 <>
                   <button
@@ -468,7 +538,7 @@ export default function QuestionBankPage() {
                   disabled={deletingAll}
                   style={{ color: 'var(--inst-danger)', borderColor: 'var(--inst-danger)' }}
                 >
-                  <Trash2 size={13} /> {deletingAll ? 'Deleting...' : `Delete all ${filter} (${categoryQuestions.length})`}
+                  <Trash2 size={13} /> {deletingAll ? 'Deleting...' : `Delete all ${categoryLabel} (${categoryQuestions.length})`}
                 </button>
               )}
             </div>
@@ -493,6 +563,7 @@ export default function QuestionBankPage() {
                   <th style={{ width: 44 }}>#</th>
                   <th className="col-text" style={{ width: '40%' }}>Question</th>
                   <th>Category</th>
+                  <th>Set</th>
                   <th>Subject</th>
                   <th>Difficulty</th>
                   <th>Explanation</th>
@@ -512,6 +583,7 @@ export default function QuestionBankPage() {
                         {q.category === 'Major' ? `Major (${q.major || 'Untagged'})` : q.category}
                       </span>
                     </td>
+                    <td><span className="inst-badge inst-badge-neutral">Set {q.set_number || 1}</span></td>
                     <td style={{ fontSize: 12.5, color: 'var(--inst-text-sub)' }}>{q.subject || '—'}</td>
                     <td><span className={DIFFICULTY_BADGE[q.difficulty]}>{q.difficulty}</span></td>
                     <td>
@@ -571,6 +643,27 @@ export default function QuestionBankPage() {
                     <option value="Medium">Medium</option>
                     <option value="Hard">Hard</option>
                   </select>
+                </div>
+              </div>
+
+              <div className="inst-form-group">
+                <label className="inst-form-label">
+                  Set <span className="inst-form-label-sub">· {MAX_PER_SET} questions max per set</span>
+                </label>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  {SETS.map((n) => {
+                    const used = countFor(form.category, n);
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        className={`inst-btn inst-btn-sm ${form.set_number === n ? 'inst-btn-primary' : 'inst-btn-secondary'}`}
+                        onClick={() => setForm((p) => ({ ...p, set_number: n }))}
+                      >
+                        Set {n} <span style={{ opacity: 0.75, fontWeight: 500 }}>({used}/{MAX_PER_SET})</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -689,6 +782,34 @@ export default function QuestionBankPage() {
                           <option value="Hard">Hard</option>
                         </select>
                       </div>
+                    </div>
+                  )}
+
+                  {pdfParsed.valid.length > 0 && (
+                    <div className="inst-form-group" style={{ marginBottom: 16 }}>
+                      <label className="inst-form-label">
+                        Set <span className="inst-form-label-sub">· applied to all · {MAX_PER_SET} max per set</span>
+                      </label>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                        {SETS.map((n) => {
+                          const used = countFor(pdfCategory, n);
+                          return (
+                            <button
+                              key={n}
+                              type="button"
+                              className={`inst-btn inst-btn-sm ${pdfSet === n ? 'inst-btn-primary' : 'inst-btn-secondary'}`}
+                              onClick={() => setPdfSet(n)}
+                            >
+                              Set {n} <span style={{ opacity: 0.75, fontWeight: 500 }}>({used}/{MAX_PER_SET})</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {pdfCategory !== 'Major' && countFor(pdfCategory, pdfSet) + pdfParsed.valid.length > MAX_PER_SET && (
+                        <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--inst-danger)' }}>
+                          {pdfCategory} Set {pdfSet} has room for only {Math.max(0, MAX_PER_SET - countFor(pdfCategory, pdfSet))} more question(s).
+                        </p>
+                      )}
                     </div>
                   )}
 

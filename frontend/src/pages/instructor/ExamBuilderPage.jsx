@@ -38,13 +38,18 @@ const DIFFICULTY_BADGE = {
 
 const EMPTY_FORM = {
   name: '', category: 'GenEd', duration: 120, selectedQuestions: [], status: 'draft', major: '',
+  set_number: 1,
 };
+
+// Bawat category ay may Set 1, 2, 3. Ang backend ang nag-a-assign ng isang set bawat student.
+const SETS = [1, 2, 3];
 
 function mapExamFromApi(e) {
   return {
     id: e.id,
     name: e.title,
     category: e.category,
+    set_number: e.set_number || 1,
     major: e.major,
     department: e.department,
     duration: e.duration_minutes,
@@ -60,6 +65,7 @@ function mapQuestionFromApi(q) {
     id: q.id,
     question: q.question,
     category: q.category,
+    set_number: q.set_number || 1,
     difficulty: q.difficulty,
     major: q.major, // Major lang: 'Mathematics', 'Automotive Technology', ... | null
     createdBy: q.createdBy || 'Unknown', // instructor na nag-upload ng question
@@ -112,6 +118,7 @@ export default function ExamBuilderPage() {
       selectedQuestions: [...exam.questions],
       status: exam.status,
       major: exam.major || '',
+      set_number: exam.set_number || 1,
     });
     setShowModal(true);
   };
@@ -126,6 +133,15 @@ export default function ExamBuilderPage() {
           confirmText: 'Yes, switch',
         }))) return;
     setForm((p) => ({ ...p, category: cat, duration: CATEGORY_DEFAULTS[cat], selectedQuestions: [] }));
+  };
+
+  const handleSetChange = async (setNumber) => {
+    if (setNumber === form.set_number) return;
+    if (form.selectedQuestions.length > 0 &&
+        !(await askConfirm(`Switching to Set ${setNumber} will clear your ${form.selectedQuestions.length} selected question(s). Continue?`, {
+          confirmText: 'Yes, switch',
+        }))) return;
+    setForm((p) => ({ ...p, set_number: setNumber, selectedQuestions: [] }));
   };
 
   const handleMajorChange = async (major) => {
@@ -159,6 +175,7 @@ export default function ExamBuilderPage() {
   // (kasama ang lumang Major questions na wala pang major tag).
   const filteredPool = questionPool.filter((q) => {
     if (q.category !== form.category) return false;
+    if ((q.set_number || 1) !== form.set_number) return false;
     if (q.category !== 'Major') return true;
     if (!form.major) return false;
     return !q.major || q.major === form.major;
@@ -196,6 +213,7 @@ export default function ExamBuilderPage() {
       const payload = {
         title: form.name,
         category: form.category,
+        set_number: form.set_number,
         duration_minutes: form.duration,
         status: form.status,
         question_ids: form.selectedQuestions,
@@ -267,6 +285,7 @@ export default function ExamBuilderPage() {
                 <tr>
                   <th>Exam Name</th>
                   <th>Category</th>
+                  <th>Set</th>
                   <th>Duration</th>
                   <th>Questions</th>
                   <th>Status</th>
@@ -284,6 +303,7 @@ export default function ExamBuilderPage() {
                         {categoryLabel(exam.category, exam.major)}
                       </span>
                     </td>
+                    <td><span className="inst-badge inst-badge-neutral">Set {exam.set_number}</span></td>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 13, color: 'var(--inst-text-sub)' }}>
                         <Clock size={13} /> {exam.duration} min
@@ -394,20 +414,40 @@ export default function ExamBuilderPage() {
                 </div>
               </div>
 
-              {/* Category tabs — ito ang nagtatakda ng category ng exam */}
-              <div className="inst-form-group">
-                <label className="inst-form-label">Category</label>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  {CATEGORIES.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      className={`inst-btn inst-btn-sm ${form.category === c ? 'inst-btn-primary' : 'inst-btn-secondary'}`}
-                      onClick={() => handleCategoryChange(c)}
-                    >
-                      {c}
-                    </button>
-                  ))}
+              {/* Category tabs + Set — ito ang nagtatakda ng category at set ng exam */}
+              <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+                <div className="inst-form-group">
+                  <label className="inst-form-label">Category</label>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    {CATEGORIES.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        className={`inst-btn inst-btn-sm ${form.category === c ? 'inst-btn-primary' : 'inst-btn-secondary'}`}
+                        onClick={() => handleCategoryChange(c)}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="inst-form-group" style={{ minWidth: 150 }}>
+                  <label className="inst-form-label" htmlFor="exam-set">
+                    {form.category} Set <span className="inst-form-label-sub">· students get one set each</span>
+                  </label>
+                  <select
+                    id="exam-set"
+                    className="inst-form-select"
+                    value={form.set_number}
+                    onChange={(e) => handleSetChange(Number(e.target.value))}
+                  >
+                    {SETS.map((n) => (
+                      <option key={n} value={n}>
+                        Set {n} ({questionPool.filter((q) => q.category === form.category && (q.set_number || 1) === n).length} questions)
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
@@ -467,7 +507,7 @@ export default function ExamBuilderPage() {
                     <div style={{ padding: 20, textAlign: 'center', fontSize: 13, color: 'var(--inst-text-sub)' }}>
                       {form.category === 'Major'
                         ? `No Major questions for ${form.major} yet. Add some in the Question Bank first.`
-                        : `No ${form.category} questions yet. Add some in the Question Bank first.`}
+                        : `No ${form.category} Set ${form.set_number} questions yet. Add some in the Question Bank first.`}
                     </div>
                   ) : (
                     filteredPool.map((q, idx) => {

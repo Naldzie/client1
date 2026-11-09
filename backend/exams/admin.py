@@ -1,10 +1,11 @@
 from django.contrib import admin
-from .models import Exam, Question, Choice, ExamAttempt, ExamConfig
+from .models import Exam, Question, Choice, ExamAttempt, ExamConfig, StudentExamSet
 
 admin.site.register(Exam)
 admin.site.register(Question)
 admin.site.register(Choice)
 admin.site.register(ExamAttempt)
+admin.site.register(StudentExamSet)
 
 
 @admin.register(ExamConfig)

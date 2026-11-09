@@ -1,5 +1,6 @@
 # backend/accounts/urls.py
 from django.urls import path
+from .notifications import NotificationListView, NotificationReadView
 from .views import (
     LoginView,
     RegisterView,
@@ -68,4 +69,9 @@ urlpatterns = [
 
     path('admin/activity-log', ActivityLogView.as_view(), name='activity-log'),
     path('admin/activity-log/', ActivityLogView.as_view()),
+
+    path('notifications', NotificationListView.as_view(), name='notifications'),
+    path('notifications/', NotificationListView.as_view()),
+    path('notifications/read', NotificationReadView.as_view(), name='notifications-read'),
+    path('notifications/read/', NotificationReadView.as_view()),
 ]

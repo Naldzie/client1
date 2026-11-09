@@ -633,3 +633,45 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
+/* ── Sets + sunod-sunod na unlock (Take Exam / Dashboard) ────────────────── */
+.u-badge { gap: 4px; }
+.exam-sel-lock-note {
+  display: flex; align-items: center; gap: 6px;
+  margin: -12px 0 16px; padding: 8px 10px; border-radius: var(--user-radius);
+  background: var(--user-bg); border: 1px dashed var(--user-border-dark);
+  font-size: 12px; color: var(--user-text-sub);
+}
+
+.u-assigned-loading { font-size: 13px; color: var(--user-text-muted); }
+.u-assigned-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.u-assigned-item {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 14px; border: 1px solid var(--user-border); border-radius: var(--user-radius);
+  background: var(--user-surface);
+}
+.u-assigned-item.locked, .u-assigned-item.none { background: var(--user-bg); }
+.u-assigned-step {
+  width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--user-accent-soft); color: var(--user-accent); font-size: 12px; font-weight: 700;
+}
+.u-assigned-item.locked .u-assigned-step, .u-assigned-item.none .u-assigned-step { background: var(--user-border); color: var(--user-text-muted); }
+.u-assigned-main { flex: 1; min-width: 0; }
+.u-assigned-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.u-assigned-title { font-size: 13.5px; font-weight: 600; color: var(--user-text); }
+.u-assigned-meta { font-size: 12px; color: var(--user-text-muted); margin-top: 2px; }
+.u-assigned-status {
+  display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+  padding: 4px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 600;
+  background: var(--user-bg); color: var(--user-text-sub); border: 1px solid var(--user-border);
+}
+.u-assigned-status.done     { background: var(--user-accent-soft); color: var(--user-accent); border-color: transparent; }
+.u-assigned-status.ready    { background: var(--user-blue-soft);   color: var(--user-blue);   border-color: transparent; }
+.u-assigned-status.progress { background: var(--user-amber-soft);  color: var(--user-amber);  border-color: transparent; }
+.u-assigned-action { flex-shrink: 0; }
+
+@media (max-width: 640px) {
+  .u-assigned-item { flex-wrap: wrap; }
+  .u-assigned-main { flex-basis: calc(100% - 40px); }
+  .u-assigned-status { margin-left: 40px; }
+}

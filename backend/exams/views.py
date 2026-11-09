@@ -1,4 +1,5 @@
 # backend/exams/views.py
+from django.db import transaction
 from django.db.models import Avg
 from rest_framework import generics, permissions, status
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
@@ -15,15 +16,22 @@ from .models import (
 from .serializers import (
     ExamAttemptSerializer, ExamConfigSerializer, ExamSerializer, QuestionSerializer,
 )
+from .sets import ensure_student_can_take, plan_by_exam_id, student_exam_plan
 
 
 # ── Student side ────────────────────────────────────────────────────────────
 
 class ExamListCreateView(generics.ListAPIView):
     """Listahan ng 'active' exams para sa students. Paggawa ng exam ay sa /instructor/exams lang.
-    Major exams: makikita lang ng kaparehas na department (o 'BOTH')."""
+    Student: ang exam lang ng naka-assign na set niya bawat category (GenEd/ProfEd/Major),
+    kasama ang lock status (sunod-sunod ang pag-unlock)."""
     serializer_class = ExamSerializer
     permission_classes = [permissions.IsAuthenticated, CanTakeExams]
+
+    def _plan(self):
+        if not hasattr(self, '_plan_cache'):
+            self._plan_cache = student_exam_plan(self.request.user)
+        return self._plan_cache
 
     def get_queryset(self):
         qs = (
@@ -32,11 +40,49 @@ class ExamListCreateView(generics.ListAPIView):
             .order_by('-created_at')
         )
         qs = apply_dept_scope(qs, self.request.user)
-        return apply_major_scope(qs, self.request.user)
+        qs = apply_major_scope(qs, self.request.user)
+        if self.request.user.role == 'user':
+            qs = qs.filter(id__in=list(plan_by_exam_id(self._plan()).keys()))
+        return qs
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        if self.request.user.role == 'user':
+            context['exam_plan'] = plan_by_exam_id(self._plan())
+        return context
+
+
+class StudentExamPlanView(APIView):
+    """GET /exams/plan — ang naka-assign na set, status at lock ng bawat category."""
+    permission_classes = [permissions.IsAuthenticated, CanTakeExams]
+
+    def get(self, request):
+        if request.user.role != 'user':
+            return Response({'categories': []})
+        categories = []
+        for entry in student_exam_plan(request.user):
+            exam = entry['exam']
+            categories.append({
+                'category': entry['category'],
+                'label': entry['label'],
+                'set_number': entry['set_number'],
+                'completed': entry['completed'],
+                'in_progress': entry['in_progress'],
+                'locked': entry['locked'],
+                'locked_reason': entry['locked_reason'],
+                'exam': None if exam is None else {
+                    'id': exam.id,
+                    'title': exam.title,
+                    'question_count': exam.questions.count(),
+                    'duration_minutes': exam.duration_minutes,
+                },
+            })
+        return Response({'categories': categories})
 
 
 class ExamDetailView(generics.RetrieveAPIView):
-    """Read-only. Edit/delete ng exam ay sa /instructor/exams/<id> lang."""
+    """Read-only. Edit/delete ng exam ay sa /instructor/exams/<id> lang.
+    Student: ang naka-assign at naka-unlock na exam lang."""
     serializer_class = ExamSerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -44,6 +90,13 @@ class ExamDetailView(generics.RetrieveAPIView):
         qs = Exam.objects.prefetch_related('questions__choices', 'questions__created_by')
         qs = apply_dept_scope(qs, self.request.user)
         return apply_major_scope(qs, self.request.user)
+
+    def get_object(self):
+        exam = super().get_object()
+        # Naka-save na attempt (save & resume) = puwede pa ring ituloy
+        if in_progress_attempt(self.request.user, exam) is None:
+            ensure_student_can_take(self.request.user, exam)
+        return exam
 
 
 class ExamAttemptListCreateView(generics.ListCreateAPIView):
@@ -71,6 +124,8 @@ class ExamAttemptListCreateView(generics.ListCreateAPIView):
 
             # Tinatapos ang naka-save na attempt — hindi bagong attempt.
             existing = in_progress_attempt(request.user, exam)
+            if existing is None:
+                ensure_student_can_take(request.user, exam)
             if existing is not None:
                 serializer = self.get_serializer(existing, data=request.data)
                 serializer.is_valid(raise_exception=True)
@@ -143,6 +198,7 @@ class ExamProgressView(APIView):
 
         attempt = in_progress_attempt(request.user, exam)
         if attempt is None:
+            ensure_student_can_take(request.user, exam)
             _check_attempt_limit(request.user, exam)
             attempt = ExamAttempt(
                 user=request.user, exam=exam, status=ExamAttempt.STATUS_IN_PROGRESS,
@@ -362,12 +418,16 @@ class InstructorQuestionBulkCreateView(APIView):
 
     def post(self, request):
         items = request.data.get('questions', [])
+        if not isinstance(items, list):
+            raise ValidationError({'questions': 'Expected a list of questions.'})
         created = []
-        for item in items:
-            serializer = QuestionSerializer(data=item, context={'request': request})
-            serializer.is_valid(raise_exception=True)
-            question = serializer.save(created_by=request.user)
-            created.append(QuestionSerializer(question).data)
+        # Lahat o wala: kapag may isang mali (hal. lampas na sa 180 ang set), walang mase-save
+        with transaction.atomic():
+            for item in items:
+                serializer = QuestionSerializer(data=item, context={'request': request})
+                serializer.is_valid(raise_exception=True)
+                question = serializer.save(created_by=request.user)
+                created.append(QuestionSerializer(question).data)
         if created:
             log_activity(
                 request, 'question.import', f'Imported {len(created)} question(s) to the question bank',

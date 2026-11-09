@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BookOpen, Clock, FileText, Zap, ChevronRight, BarChart2, GraduationCap, ClipboardCheck, AlertTriangle, Eye } from 'lucide-react';
+import { BookOpen, Clock, FileText, Zap, ChevronRight, BarChart2, GraduationCap, ClipboardCheck, AlertTriangle, Eye, Lock, Layers } from 'lucide-react';
 import { Spinner } from '../../components/ui/Feedback';
 import { examApi } from '../../api/examApi';
 import authApi from '../../api/authApi';
@@ -127,6 +127,12 @@ export default function ExamSelectionPage() {
       return;
     }
 
+    // Sunod-sunod: GenEd → ProfEd → Major (hinahawakan din ng backend)
+    if (matchingExam.sequence_locked && !matchingExam.attempt_in_progress) {
+      showAlert(matchingExam.sequence_reason || 'Complete the previous category first.', 'info');
+      return;
+    }
+
     const attemptLimit = examConfig?.maxAttempts ?? 1;
     if (!matchingExam.attempt_in_progress && attemptLimit > 0 && (matchingExam.attempts_used ?? 0) >= attemptLimit) {
       showAlert(`You have already used your ${attemptLimit} attempt(s) for this exam.`, 'warning');
@@ -172,6 +178,10 @@ export default function ExamSelectionPage() {
             <ul className="u-info-banner-list">
               <li>Timer auto-starts when you begin. Alerts at 30, 10, and 5 minutes. Exam auto-submits when time runs out.</li>
               <li>Questions are randomized.</li>
+              <li>
+                You are assigned one set (Set 1, 2 or 3) per category. Finish GenEd to unlock ProfEd,
+                then ProfEd to unlock your Major.
+              </li>
               <li>
                 You can Save &amp; Exit and continue later — answered questions won&apos;t be shown again,
                 and your score is revealed only after you answer all questions.
@@ -259,6 +269,7 @@ export default function ExamSelectionPage() {
             const used = matchingExam?.attempts_used ?? 0;
             const inProgress = !!matchingExam?.attempt_in_progress;
             const locked = !!matchingExam && !inProgress && limit > 0 && used >= limit;
+            const seqLocked = !!matchingExam?.sequence_locked && !inProgress && !locked;
             return (
               <div className={`exam-sel-card ${inProgress ? 'in-progress' : ''}`} key={exam.id}>
                 <div className="exam-sel-card-top">
@@ -268,6 +279,10 @@ export default function ExamSelectionPage() {
                   <div className="exam-sel-tags">
                     {inProgress && <span className="u-badge u-badge-amber">In progress</span>}
                     {locked && <span className="u-badge u-badge-neutral">Limit reached</span>}
+                    {seqLocked && <span className="u-badge u-badge-neutral"><Lock size={11} /> Locked</span>}
+                    {matchingExam?.set_number && (
+                      <span className="u-badge u-badge-blue"><Layers size={11} /> Set {matchingExam.set_number}</span>
+                    )}
                     <span className={`exam-sel-weight ${exam.color}`}>
                       LET {exam.weight}
                     </span>
@@ -276,6 +291,9 @@ export default function ExamSelectionPage() {
 
                 <h3 className="exam-sel-title">{exam.label}</h3>
                 <p className="exam-sel-sub">{exam.desc}</p>
+                {seqLocked && matchingExam.sequence_reason && (
+                  <p className="exam-sel-lock-note"><Lock size={13} /> {matchingExam.sequence_reason}</p>
+                )}
 
                 <div className="exam-sel-meta">
                   <div className="exam-sel-meta-row">
@@ -324,7 +342,7 @@ export default function ExamSelectionPage() {
                 <button
                   className={`exam-sel-btn ${inProgress ? 'continue' : exam.color}`}
                   onClick={() => handleStart(exam)}
-                  disabled={!matchingExam || locked}
+                  disabled={!matchingExam || locked || seqLocked}
                   aria-busy={fetching || undefined}
                 >
                   {fetching && <Spinner />}
@@ -336,10 +354,12 @@ export default function ExamSelectionPage() {
                         ? `Continue ${exam.short} Exam`
                       : locked
                         ? 'Attempt Limit Reached'
+                      : seqLocked
+                        ? `${exam.short} Locked`
                       : matchingExam
                         ? `Start ${exam.short} Exam`
                         : 'Not Available Yet'}
-                  {!fetching && matchingExam && !locked && <ChevronRight size={15} />}
+                  {!fetching && matchingExam && !locked && !seqLocked && <ChevronRight size={15} />}
                 </button>
 
                 {/* Naubos na ang attempts: puwede pa ring tingnan ang pinakahuling resulta */}

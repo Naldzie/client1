@@ -3,6 +3,7 @@ from django.urls import path
 from .views import (
     AnnouncementDetailView,
     AnnouncementListCreateView,
+    ModuleComplianceView,
     ModuleDetailView,
     ModuleDownloadView,
     ModuleListCreateView,
@@ -18,6 +19,9 @@ urlpatterns = [
     path('modules/<int:pk>/download/', ModuleDownloadView.as_view()),
     path('modules/<int:pk>/preview', ModulePreviewView.as_view(), name='module-preview'),
     path('modules/<int:pk>/preview/', ModulePreviewView.as_view()),
+
+    path('admin/module-compliance', ModuleComplianceView.as_view(), name='module-compliance'),
+    path('admin/module-compliance/', ModuleComplianceView.as_view()),
 
     path('announcements', AnnouncementListCreateView.as_view(), name='announcement-list'),
     path('announcements/', AnnouncementListCreateView.as_view()),

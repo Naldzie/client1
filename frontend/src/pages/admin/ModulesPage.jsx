@@ -4,6 +4,7 @@ import useReviewModules, { formatFileSize } from '../../hooks/useReviewModules';
 import useAuthStore from '../../auth/useAuthStore';
 import { showAlert, askConfirm } from '../../utils/alerts';
 import { majorsFor } from '../../utils/majors';
+import ModuleComplianceCard from './ModuleComplianceCard';
 
 const CATEGORIES = ['All', 'GenEd', 'ProfEd', 'Major'];
 const VALID_CATEGORIES = ['GenEd', 'ProfEd', 'Major'];
@@ -16,7 +17,7 @@ const CATEGORY_BADGE = {
   Major:  'badge badge-warning',
 };
 
-const EMPTY_FORM = { title: '', description: '', category: 'GenEd', major: '', file: null };
+const EMPTY_FORM = { title: '', description: '', category: 'GenEd', major: '', department: '', file: null };
 
 export default function ModulesPage() {
   const { user } = useAuthStore();
@@ -31,6 +32,8 @@ export default function ModulesPage() {
   // Instructor: naka-lock sa sariling major. Department admin: puwedeng pumili ng major (optional).
   const lockedMajor = user?.role === 'instructor' ? user?.major : null;
   const isDeptAdmin = user?.role === 'admin' && !!user?.department;
+  const isSuperAdmin = user?.role === 'admin' && !user?.department;
+  const [complianceKey, setComplianceKey] = useState(0);
   const deptMajors = isDeptAdmin ? majorsFor(user.department) : [];
 
   const filtered = filter === 'All' ? modules : modules.filter((m) => m.category === filter);
@@ -57,10 +60,13 @@ export default function ModulesPage() {
         category: form.category,
         // Instructor: ang backend mismo ang naglalagay ng major niya. Dept admin: optional na pili.
         major: form.category === 'Major' && isDeptAdmin ? form.major : '',
+        // Super admin lang: kung para kanino ang module (blank = lahat ng department)
+        department: isSuperAdmin ? form.department : '',
         file: form.file,
         uploadedBy: user?.name || 'Admin',
       });
       closeModal();
+      setComplianceKey((k) => k + 1);
     } catch (err) {
       console.error(err);
       const data = err.response?.data;
@@ -131,6 +137,7 @@ export default function ModulesPage() {
                 <tr>
                   <th>Title</th>
                   <th>Category</th>
+                  <th>For</th>
                   <th>File</th>
                   <th>Size</th>
                   <th>Uploaded</th>
@@ -148,6 +155,11 @@ export default function ModulesPage() {
                     <td>
                       <span className={CATEGORY_BADGE[m.category]}>
                         {m.category === 'Major' && m.major ? `Major (${m.major})` : m.category}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={m.department ? 'badge badge-neutral' : 'badge badge-info'}>
+                        {m.department ? `${m.department} students` : 'All students'}
                       </span>
                     </td>
                     <td style={{ fontSize: 12.5, color: 'var(--admin-text-sub)' }}>
@@ -181,6 +193,8 @@ export default function ModulesPage() {
             <p>Showing {filtered.length} of {modules.length} modules</p>
           </div>
         </div>
+
+        <ModuleComplianceCard refreshKey={complianceKey} />
       </div>
 
       {/* Upload Modal — fully self-contained inline styles. */}
@@ -263,6 +277,23 @@ export default function ModulesPage() {
                   <option value="Major">Major</option>
                 </select>
               </div>
+
+              {isSuperAdmin ? (
+                <div style={{ marginBottom: 16 }}>
+                  <label style={labelStyle}>Visible to</label>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {[['', 'All departments'], ['CTE', 'CTE students only'], ['CIT', 'CIT students only']].map(([value, text]) => (
+                      <button key={value || 'all'} type="button" style={pickBtn(form.department === value)} onClick={() => setForm((p) => ({ ...p, department: value }))}>
+                        {text}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : user?.department && (
+                <p style={{ margin: '-6px 0 16px', fontSize: 12, color: 'var(--admin-text-muted)' }}>
+                  Only <strong>{user.department}</strong> students will see this module.
+                </p>
+              )}
 
               {form.category === 'Major' && lockedMajor && (
                 <p style={{ margin: '-6px 0 16px', fontSize: 12, color: 'var(--admin-text-muted)' }}>

@@ -12,6 +12,15 @@ MAJOR_TARGET_CHOICES = tuple(User.DEPARTMENT_CHOICES) + (('BOTH', 'Both CIT and 
 # Max na bilang ng questions sa iisang exam
 MAX_QUESTIONS_PER_EXAM = 180
 
+# Bawat category (GenEd/ProfEd/Major) ay may Set 1, 2 at 3 — tig-180 questions max
+# bawat instructor (at bawat major para sa Major).
+SET_CHOICES = ((1, 'Set 1'), (2, 'Set 2'), (3, 'Set 3'))
+SET_NUMBERS = [n for n, _label in SET_CHOICES]
+MAX_QUESTIONS_PER_SET = 180
+
+# Pagkakasunod ng categories para sa student: dapat tapos ang nauna bago ma-unlock ang susunod.
+CATEGORY_ORDER = ['GenEd', 'ProfEd', 'Major']
+
 
 class Question(models.Model):
     QUESTION_TYPES = (
@@ -36,6 +45,7 @@ class Question(models.Model):
     difficulty = models.CharField(max_length=20, choices=DIFFICULTY_CHOICES, default='Medium')
     explanation = models.TextField(blank=True)
     points = models.IntegerField(default=1)
+    set_number = models.PositiveSmallIntegerField(choices=SET_CHOICES, default=1, db_index=True)
     # Aplikable lang sa Major. Blank/null sa GenEd at ProfEd.
     department = models.CharField(
         max_length=10, choices=MAJOR_TARGET_CHOICES, blank=True, null=True
@@ -81,6 +91,7 @@ class Exam(models.Model):
     description = models.TextField(blank=True)
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='GenEd')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft')
+    set_number = models.PositiveSmallIntegerField(choices=SET_CHOICES, default=1, db_index=True)
     duration_minutes = models.IntegerField(default=60)
     passing_score = models.IntegerField(default=75)
     is_active = models.BooleanField(default=True)
@@ -164,6 +175,25 @@ class ExamAttempt(models.Model):
 
     def __str__(self):
         return f'{self.user.email} — {self.label} — {self.percentage}%'
+
+
+class StudentExamSet(models.Model):
+    """Ang set (1/2/3) na naka-assign sa isang student para sa isang category.
+    Permanente kapag na-assign na (pinipili ng backend ang set na may pinakakaunting student)."""
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='exam_sets',
+    )
+    category = models.CharField(max_length=20, choices=Exam.CATEGORY_CHOICES)
+    set_number = models.PositiveSmallIntegerField(choices=SET_CHOICES)
+    assigned_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'category'], name='unique_student_set_per_category'),
+        ]
+
+    def __str__(self):
+        return f'{self.user.email} — {self.category} Set {self.set_number}'
 
 
 def default_exam_config():
