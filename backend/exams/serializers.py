@@ -187,6 +187,14 @@ class ExamSerializer(serializers.ModelSerializer):
     sequence_locked = serializers.SerializerMethodField()
     sequence_reason = serializers.SerializerMethodField()
 
+    # Ang talagang gagamiting Exam Settings (per-exam o global kapag walang naka-set)
+    settings = serializers.SerializerMethodField()
+
+    def get_settings(self, obj):
+        if 'exam_config' not in self.context:
+            self.context['exam_config'] = ExamConfig.load()
+        return obj.effective_settings(self.context['exam_config'])
+
     def _plan_entry(self, obj):
         return (self.context.get('exam_plan') or {}).get(obj.id)
 
@@ -229,6 +237,7 @@ class ExamSerializer(serializers.ModelSerializer):
             'duration_minutes', 'passing_score', 'is_active',
             'questions', 'question_ids', 'major', 'department', 'created_at', 'attempts_used',
             'attempt_in_progress', 'createdBy', 'sequence_locked', 'sequence_reason',
+            'shuffle_questions', 'shuffle_options', 'show_results', 'allow_review', 'settings',
         ]
 
     def validate(self, attrs):
@@ -266,12 +275,34 @@ class ExamSerializer(serializers.ModelSerializer):
 
 
 class ExamAttemptSerializer(serializers.ModelSerializer):
+    # Galing sa Exam Settings ng exam (o global Exam Config): puwede bang makita ang
+    # explanations, at ang resulta agad pagkatapos mag-submit.
+    allow_review = serializers.SerializerMethodField()
+    show_results = serializers.SerializerMethodField()
+
+    def _settings(self, obj):
+        cache = self.context.setdefault('_attempt_settings', {})
+        key = obj.exam_id
+        if key not in cache:
+            config = ExamConfig.load()
+            cache[key] = obj.exam.effective_settings(config) if obj.exam_id and obj.exam else {
+                'allow_review': config.allowReview, 'show_results': config.showResults,
+            }
+        return cache[key]
+
+    def get_allow_review(self, obj):
+        return bool(self._settings(obj)['allow_review'])
+
+    def get_show_results(self, obj):
+        return bool(self._settings(obj)['show_results'])
+
     class Meta:
         model = ExamAttempt
         fields = [
             'id', 'user', 'exam', 'exam_type', 'category', 'label',
             'score', 'total', 'percentage', 'passed',
-            'time_taken_seconds', 'auto_submit', 'subject_breakdown', 'detail', 'created_at'
+            'time_taken_seconds', 'auto_submit', 'subject_breakdown', 'detail', 'created_at',
+            'allow_review', 'show_results',
         ]
         read_only_fields = ['id', 'user', 'created_at']
 

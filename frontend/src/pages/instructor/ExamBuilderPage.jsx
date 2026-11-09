@@ -1,6 +1,6 @@
 // src/pages/instructor/ExamBuilderPage.jsx
 import { useState, useEffect } from 'react';
-import { ClipboardList, Plus, Trash2, X, Clock, BookOpen, Save, User } from 'lucide-react';
+import { ClipboardList, Plus, Trash2, X, Clock, BookOpen, Save, User, Check, ChevronLeft, ChevronRight, Send } from 'lucide-react';
 import { examApi } from '../../api/examApi';
 import useAuthStore from '../../auth/useAuthStore';
 import MajorField from '../../components/MajorField';
@@ -37,9 +37,20 @@ const DIFFICULTY_BADGE = {
 };
 
 const EMPTY_FORM = {
-  name: '', category: 'GenEd', duration: 120, selectedQuestions: [], status: 'draft', major: '',
+  name: '', description: '', category: 'GenEd', duration: 120, selectedQuestions: [], status: 'draft', major: '',
   set_number: 1,
+  // Exam Settings (per exam). Default = global Exam Config (pinupunan sa openAdd).
+  shuffle_questions: true, shuffle_options: false, show_results: true, allow_review: false,
 };
+
+const STEPS = ['Exam Details', 'Select Questions', 'Review & Publish'];
+
+const SETTING_ROWS = [
+  { key: 'shuffle_questions', label: 'Shuffle Questions', hint: 'Random question order per student' },
+  { key: 'shuffle_options',   label: 'Shuffle Options',   hint: 'Random A–D order per question' },
+  { key: 'show_results',      label: 'Show Results Immediately', hint: 'Open the score page right after submitting' },
+  { key: 'allow_review',      label: 'Allow Review',      hint: 'Show answer explanations on the results page' },
+];
 
 // Bawat category ay may Set 1, 2, 3. Ang backend ang nag-a-assign ng isang set bawat student.
 const SETS = [1, 2, 3];
@@ -48,6 +59,8 @@ function mapExamFromApi(e) {
   return {
     id: e.id,
     name: e.title,
+    description: e.description || '',
+    settings: e.settings || {},
     category: e.category,
     set_number: e.set_number || 1,
     major: e.major,
@@ -84,14 +97,20 @@ export default function ExamBuilderPage() {
   const [editItem, setEditItem]         = useState(null);
   const [form, setForm]                 = useState(EMPTY_FORM);
   const [saving, setSaving]             = useState(false);
+  const [savingAs, setSavingAs]         = useState(null); // 'draft' | 'active'
+  const [step, setStep]                 = useState(1);
+  const [difficultyFilter, setDifficultyFilter] = useState('All');
+  const [globalConfig, setGlobalConfig] = useState(null);
 
   useEffect(() => {
     async function loadData() {
       try {
-        const [examsData, questionsData] = await Promise.all([
+        const [examsData, questionsData, config] = await Promise.all([
           examApi.getExams(),
           examApi.getQuestions(),
+          examApi.getExamConfig().catch(() => null),
         ]);
+        setGlobalConfig(config);
         setExams(examsData.map(mapExamFromApi));
         setQuestionPool(questionsData.map(mapQuestionFromApi));
       } catch (err) {
@@ -105,7 +124,14 @@ export default function ExamBuilderPage() {
 
   const openAdd = () => {
     setEditItem(null);
-    setForm({ ...EMPTY_FORM });
+    setForm({
+      ...EMPTY_FORM,
+      shuffle_questions: globalConfig?.shuffleQuestions ?? EMPTY_FORM.shuffle_questions,
+      show_results: globalConfig?.showResults ?? EMPTY_FORM.show_results,
+      allow_review: globalConfig?.allowReview ?? EMPTY_FORM.allow_review,
+    });
+    setStep(1);
+    setDifficultyFilter('All');
     setShowModal(true);
   };
 
@@ -113,6 +139,11 @@ export default function ExamBuilderPage() {
     setEditItem(exam.id);
     setForm({
       name: exam.name,
+      description: exam.description || '',
+      shuffle_questions: !!exam.settings.shuffle_questions,
+      shuffle_options: !!exam.settings.shuffle_options,
+      show_results: exam.settings.show_results ?? true,
+      allow_review: !!exam.settings.allow_review,
       category: exam.category,
       duration: exam.duration,
       selectedQuestions: [...exam.questions],
@@ -120,10 +151,12 @@ export default function ExamBuilderPage() {
       major: exam.major || '',
       set_number: exam.set_number || 1,
     });
+    setStep(1);
+    setDifficultyFilter('All');
     setShowModal(true);
   };
 
-  const closeModal = () => { setShowModal(false); setForm(EMPTY_FORM); setEditItem(null); };
+  const closeModal = () => { setShowModal(false); setForm(EMPTY_FORM); setEditItem(null); setStep(1); };
 
   // Ang category tabs sa question picker ang nagtatakda ng category ng exam.
   const handleCategoryChange = async (cat) => {
@@ -176,6 +209,7 @@ export default function ExamBuilderPage() {
   const filteredPool = questionPool.filter((q) => {
     if (q.category !== form.category) return false;
     if ((q.set_number || 1) !== form.set_number) return false;
+    if (difficultyFilter !== 'All' && q.difficulty !== difficultyFilter) return false;
     if (q.category !== 'Major') return true;
     if (!form.major) return false;
     return !q.major || q.major === form.major;
@@ -199,9 +233,28 @@ export default function ExamBuilderPage() {
   // id → pagkakasunod-sunod ng pagpili (1, 2, 3...)
   const selectedOrder = new Map(form.selectedQuestions.map((id, i) => [id, i + 1]));
   const selectedCount = form.selectedQuestions.length;
+  // 1 point bawat question (Question.points = 1)
+  const totalPoints = selectedCount;
 
-  const handleSave = async () => {
-    if (!form.name.trim()) return showAlert('Exam name is required.', 'warning');
+  // Validation bago lumipat ng hakbang
+  const stepError = (n) => {
+    if (n >= 2) {
+      if (!form.name.trim()) return 'Exam title is required.';
+      if (!form.duration || form.duration < 1) return 'Enter a time limit in minutes.';
+      if (form.category === 'Major' && !form.major) return 'Select a major for this exam.';
+    }
+    if (n >= 3 && selectedCount === 0) return 'Select at least one question.';
+    return null;
+  };
+  const goToStep = (n) => {
+    if (n <= step) { setStep(n); return; }
+    const err = stepError(n);
+    if (err) { showAlert(err, 'warning'); return; }
+    setStep(n);
+  };
+
+  const handleSave = async (status = form.status) => {
+    if (!form.name.trim()) return showAlert('Exam title is required.', 'warning');
     if (form.category === 'Major' && !form.major) return showAlert('Select a major for this exam.', 'warning');
     if (selectedCount === 0) return showAlert('Select at least one question.', 'warning');
     if (selectedCount > MAX_QUESTIONS_PER_EXAM) {
@@ -209,13 +262,19 @@ export default function ExamBuilderPage() {
     }
 
     setSaving(true);
+    setSavingAs(status);
     try {
       const payload = {
-        title: form.name,
+        title: form.name.trim(),
+        description: form.description.trim(),
+        shuffle_questions: !!form.shuffle_questions,
+        shuffle_options: !!form.shuffle_options,
+        show_results: !!form.show_results,
+        allow_review: !!form.allow_review,
         category: form.category,
         set_number: form.set_number,
         duration_minutes: form.duration,
-        status: form.status,
+        status,
         question_ids: form.selectedQuestions,
         major: form.category === 'Major' ? form.major : null,
       };
@@ -340,254 +399,330 @@ export default function ExamBuilderPage() {
         </div>
       </div>
 
-      {/* ── Create/Edit Modal ── */}
+      {/* ── Create/Edit Modal: 3 hakbang (Details → Questions → Review & Publish) ── */}
       {showModal && (
         <div className="inst-modal-backdrop" onClick={closeModal}>
-          <div className="inst-modal" style={{ maxWidth: 680 }} onClick={(e) => e.stopPropagation()}>
+          <div className="inst-modal eb-modal" onClick={(e) => e.stopPropagation()}>
 
-            {/* Sticky header: nandito na ang Create/Update para hindi na mag-scroll pababa */}
-            <div
-              className="inst-modal-header"
-              style={{
-                position: 'sticky', top: 0, zIndex: 5,
-                background: 'var(--inst-surface)', gap: 12,
-              }}
-            >
+            <div className="inst-modal-header eb-modal-header">
               <h3 style={{ flex: 1 }}>{editItem ? 'Edit Exam' : 'Create New Exam'}</h3>
-
               <span
                 className={`inst-badge ${selectedCount > 0 ? 'inst-badge-blue' : 'inst-badge-neutral'}`}
                 title="Questions selected for this exam"
               >
                 {selectedCount} / {MAX_QUESTIONS_PER_EXAM} selected
               </span>
-
-              <button className="inst-btn inst-btn-primary inst-btn-sm" onClick={handleSave} disabled={saving}>
-                <Save size={13} />
-                {saving ? 'Saving...' : editItem ? 'Update Exam' : 'Create Exam'}
-              </button>
               <button className="inst-btn-icon" onClick={closeModal} title="Cancel"><X size={16} /></button>
             </div>
 
+            {/* Stepper */}
+            <ol className="eb-steps" aria-label="Exam builder steps">
+              {STEPS.map((label, i) => {
+                const n = i + 1;
+                const state = n === step ? 'current' : n < step ? 'done' : '';
+                return (
+                  <li key={label} className={`eb-step ${state}`}>
+                    <button type="button" onClick={() => goToStep(n)} aria-current={n === step ? 'step' : undefined}>
+                      <span className="eb-step-num">{n < step ? <Check size={14} /> : n}</span>
+                      <span className="eb-step-label">{label}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+
             <div className="inst-modal-body">
 
-              {/* Name */}
-              <div className="inst-form-group">
-                <label className="inst-form-label">Exam Name</label>
-                <input
-                  className="inst-form-input"
-                  placeholder="e.g. GenEd Midterm Review"
-                  value={form.name}
-                  onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                />
-              </div>
+              {/* ── Step 1: Exam Details + Exam Settings ── */}
+              {step === 1 && (
+                <div className="eb-details">
+                  <div className="eb-details-main">
+                    <div className="inst-form-group">
+                      <label className="inst-form-label" htmlFor="eb-title">Exam Title <span className="eb-req">*</span></label>
+                      <input
+                        id="eb-title"
+                        className="inst-form-input"
+                        placeholder="e.g. LET Simulation 2026"
+                        value={form.name}
+                        onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                      />
+                    </div>
 
-              {/* Duration + Status (ang category ay nasa question picker sa ibaba) */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-                <div className="inst-form-group">
-                  <label className="inst-form-label">
-                    Duration
-                    <span className="inst-form-label-sub">· default for {form.category}</span>
-                  </label>
-                  <div className="inst-form-input-unit">
-                    <input
-                      type="number"
-                      min={30}
-                      max={300}
-                      value={form.duration}
-                      onChange={(e) => setForm((p) => ({ ...p, duration: Number(e.target.value) }))}
-                    />
-                    <span className="inst-form-unit-label">min</span>
+                    <div className="inst-form-group">
+                      <label className="inst-form-label" htmlFor="eb-desc">
+                        Description <span className="inst-form-label-sub">· optional</span>
+                      </label>
+                      <textarea
+                        id="eb-desc"
+                        className="inst-form-textarea"
+                        placeholder="Add a brief description..."
+                        value={form.description}
+                        onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
+                        style={{ minHeight: 64 }}
+                      />
+                    </div>
+
+                    <div className="inst-form-group">
+                      <label className="inst-form-label">Category</label>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        {CATEGORIES.map((c) => (
+                          <button
+                            key={c}
+                            type="button"
+                            className={`inst-btn inst-btn-sm ${form.category === c ? 'inst-btn-primary' : 'inst-btn-secondary'}`}
+                            onClick={() => handleCategoryChange(c)}
+                          >
+                            {c}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {form.category === 'Major' && (
+                      <MajorField
+                        department={user?.department}
+                        label="Exam is for"
+                        value={form.major}
+                        onChange={handleMajorChange}
+                      />
+                    )}
+
+                    <div className="eb-grid-2">
+                      <div className="inst-form-group">
+                        <label className="inst-form-label" htmlFor="exam-set">
+                          {form.category} Set <span className="inst-form-label-sub">· one set per student</span>
+                        </label>
+                        <select
+                          id="exam-set"
+                          className="inst-form-select"
+                          value={form.set_number}
+                          onChange={(e) => handleSetChange(Number(e.target.value))}
+                        >
+                          {SETS.map((n) => (
+                            <option key={n} value={n}>
+                              Set {n} ({questionPool.filter((q) => q.category === form.category && (q.set_number || 1) === n).length} questions)
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="inst-form-group">
+                        <label className="inst-form-label" htmlFor="eb-difficulty">
+                          Difficulty Level <span className="inst-form-label-sub">· filters the question list</span>
+                        </label>
+                        <select
+                          id="eb-difficulty"
+                          className="inst-form-select"
+                          value={difficultyFilter}
+                          onChange={(e) => setDifficultyFilter(e.target.value)}
+                        >
+                          <option value="All">All Levels</option>
+                          <option value="Easy">Easy</option>
+                          <option value="Medium">Medium</option>
+                          <option value="Hard">Hard</option>
+                        </select>
+                      </div>
+
+                      <div className="inst-form-group">
+                        <label className="inst-form-label" htmlFor="eb-duration">
+                          Time Limit (Minutes) <span className="eb-req">*</span>
+                        </label>
+                        <div className="inst-form-input-unit">
+                          <input
+                            id="eb-duration"
+                            type="number"
+                            min={30}
+                            max={300}
+                            value={form.duration}
+                            onChange={(e) => setForm((p) => ({ ...p, duration: Number(e.target.value) }))}
+                          />
+                          <span className="inst-form-unit-label">min</span>
+                        </div>
+                      </div>
+
+                      <div className="inst-form-group">
+                        <label className="inst-form-label">
+                          Total Points <span className="inst-form-label-sub">· 1 point per question</span>
+                        </label>
+                        <div className="eb-readonly">{totalPoints}</div>
+                      </div>
+                    </div>
                   </div>
-                </div>
 
-                <div className="inst-form-group">
-                  <label className="inst-form-label">Status</label>
-                  <select
-                    className="inst-form-select"
-                    value={form.status}
-                    onChange={(e) => setForm((p) => ({ ...p, status: e.target.value }))}
-                  >
-                    <option value="draft">Draft</option>
-                    <option value="active">Active</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Category tabs + Set — ito ang nagtatakda ng category at set ng exam */}
-              <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-                <div className="inst-form-group">
-                  <label className="inst-form-label">Category</label>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    {CATEGORIES.map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        className={`inst-btn inst-btn-sm ${form.category === c ? 'inst-btn-primary' : 'inst-btn-secondary'}`}
-                        onClick={() => handleCategoryChange(c)}
-                      >
-                        {c}
-                      </button>
+                  <aside className="eb-settings" aria-label="Exam settings">
+                    <h4>Exam Settings</h4>
+                    {SETTING_ROWS.map(({ key, label, hint }) => (
+                      <label key={key} className="eb-toggle-row">
+                        <span>
+                          <span className="eb-toggle-label">{label}</span>
+                          <span className="eb-toggle-hint">{hint}</span>
+                        </span>
+                        <input
+                          type="checkbox"
+                          className="eb-switch"
+                          checked={!!form[key]}
+                          onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.checked }))}
+                        />
+                      </label>
                     ))}
-                  </div>
+                  </aside>
                 </div>
-
-                <div className="inst-form-group" style={{ minWidth: 150 }}>
-                  <label className="inst-form-label" htmlFor="exam-set">
-                    {form.category} Set <span className="inst-form-label-sub">· students get one set each</span>
-                  </label>
-                  <select
-                    id="exam-set"
-                    className="inst-form-select"
-                    value={form.set_number}
-                    onChange={(e) => handleSetChange(Number(e.target.value))}
-                  >
-                    {SETS.map((n) => (
-                      <option key={n} value={n}>
-                        Set {n} ({questionPool.filter((q) => q.category === form.category && (q.set_number || 1) === n).length} questions)
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Major: buttons para sa major ng department */}
-              {form.category === 'Major' && (
-                <MajorField
-                  department={user?.department}
-                  label="Exam is for"
-                  value={form.major}
-                  onChange={handleMajorChange}
-                />
               )}
 
-              {/* Question Picker */}
-              <div className="inst-form-group" style={{ marginBottom: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 8, flexWrap: 'wrap' }}>
-                  <label className="inst-form-label" style={{ margin: 0 }}>
-                    Select Questions
-                    <span className="inst-form-label-sub">
-                      · {filteredPool.length} available · {selectedCount} checked
-                    </span>
-                  </label>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button
-                      type="button"
-                      className="inst-btn inst-btn-secondary inst-btn-sm"
-                      onClick={selectAllShown}
-                      disabled={filteredPool.length === 0}
-                    >
-                      Select all shown
-                    </button>
-                    <button
-                      type="button"
-                      className="inst-btn inst-btn-secondary inst-btn-sm"
-                      onClick={clearSelection}
-                      disabled={selectedCount === 0}
-                    >
-                      Clear
-                    </button>
+              {/* ── Step 2: Select Questions ── */}
+              {step === 2 && (
+                <div className="inst-form-group" style={{ marginBottom: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 8, flexWrap: 'wrap' }}>
+                    <label className="inst-form-label" style={{ margin: 0 }}>
+                      {form.category}{form.category === 'Major' && form.major ? ` (${form.major})` : ''} · Set {form.set_number}
+                      <span className="inst-form-label-sub">
+                        · {filteredPool.length} available · {selectedCount} checked
+                      </span>
+                    </label>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <select
+                        className="inst-form-select eb-inline-select"
+                        value={difficultyFilter}
+                        onChange={(e) => setDifficultyFilter(e.target.value)}
+                        aria-label="Difficulty level"
+                      >
+                        <option value="All">All Levels</option>
+                        <option value="Easy">Easy</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Hard">Hard</option>
+                      </select>
+                      <button
+                        type="button"
+                        className="inst-btn inst-btn-secondary inst-btn-sm"
+                        onClick={selectAllShown}
+                        disabled={filteredPool.length === 0}
+                      >
+                        Select all shown
+                      </button>
+                      <button
+                        type="button"
+                        className="inst-btn inst-btn-secondary inst-btn-sm"
+                        onClick={clearSelection}
+                        disabled={selectedCount === 0}
+                      >
+                        Clear
+                      </button>
+                    </div>
                   </div>
-                </div>
 
-                {/* Question list: scrollable, may row number at pick number */}
-                <div
-                  style={{
-                    border: '1px solid var(--inst-border)',
-                    borderRadius: 'var(--inst-radius)',
-                    overflow: 'hidden auto',
-                    maxHeight: 360,
-                  }}
-                >
-                  {form.category === 'Major' && !form.major ? (
-                    <div style={{ padding: 20, textAlign: 'center', fontSize: 13, color: 'var(--inst-text-sub)' }}>
-                      Pick a major above to see its questions.
-                    </div>
-                  ) : filteredPool.length === 0 ? (
-                    <div style={{ padding: 20, textAlign: 'center', fontSize: 13, color: 'var(--inst-text-sub)' }}>
-                      {form.category === 'Major'
-                        ? `No Major questions for ${form.major} yet. Add some in the Question Bank first.`
-                        : `No ${form.category} Set ${form.set_number} questions yet. Add some in the Question Bank first.`}
-                    </div>
-                  ) : (
-                    filteredPool.map((q, idx) => {
-                      const order = selectedOrder.get(q.id);
-                      const isSelected = order !== undefined;
-                      const limitReached = !isSelected && selectedCount >= MAX_QUESTIONS_PER_EXAM;
-                      return (
-                        <div
-                          key={q.id}
-                          onClick={() => !limitReached && toggleQuestion(q.id)}
-                          style={{
-                            display: 'flex', alignItems: 'center', gap: 10,
-                            padding: '10px 14px',
-                            cursor: limitReached ? 'not-allowed' : 'pointer',
-                            borderBottom: '1px solid var(--inst-border)',
-                            background: isSelected ? 'var(--inst-accent-soft)' : 'transparent',
-                            opacity: limitReached ? 0.45 : 1,
-                            transition: 'background 0.15s, opacity 0.15s',
-                          }}
-                        >
-                          {/* Row number sa listahan */}
-                          <span
-                            style={{
-                              width: 30, flexShrink: 0, textAlign: 'right',
-                              fontSize: 11.5, fontWeight: 600, color: 'var(--inst-text-muted)',
-                            }}
-                            title="Position in this list"
+                  <div className="eb-picker">
+                    {form.category === 'Major' && !form.major ? (
+                      <div className="eb-picker-empty">Go back and pick a major to see its questions.</div>
+                    ) : filteredPool.length === 0 ? (
+                      <div className="eb-picker-empty">
+                        {difficultyFilter !== 'All'
+                          ? `No ${difficultyFilter} questions in ${form.category} Set ${form.set_number}.`
+                          : form.category === 'Major'
+                            ? `No Major Set ${form.set_number} questions for ${form.major} yet. Add some in the Question Bank first.`
+                            : `No ${form.category} Set ${form.set_number} questions yet. Add some in the Question Bank first.`}
+                      </div>
+                    ) : (
+                      filteredPool.map((q, idx) => {
+                        const order = selectedOrder.get(q.id);
+                        const isSelected = order !== undefined;
+                        const limitReached = !isSelected && selectedCount >= MAX_QUESTIONS_PER_EXAM;
+                        return (
+                          <div
+                            key={q.id}
+                            onClick={() => !limitReached && toggleQuestion(q.id)}
+                            className={`eb-picker-row ${isSelected ? 'selected' : ''} ${limitReached ? 'disabled' : ''}`}
                           >
-                            {idx + 1}.
-                          </span>
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            disabled={limitReached}
-                            onChange={() => toggleQuestion(q.id)}
-                            onClick={(e) => e.stopPropagation()}
-                            style={{ flexShrink: 0, accentColor: 'var(--inst-accent)' }}
-                          />
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: 13, color: 'var(--inst-text)' }}>{q.question}</div>
-                            <div
-                              style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 3, fontSize: 11, color: 'var(--inst-text-muted)' }}
-                              title="Instructor who uploaded this question"
-                            >
-                              <User size={11} /> Uploaded by {q.createdBy}
+                            <span className="eb-picker-num" title="Position in this list">{idx + 1}.</span>
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              disabled={limitReached}
+                              onChange={() => toggleQuestion(q.id)}
+                              onClick={(e) => e.stopPropagation()}
+                              style={{ flexShrink: 0, accentColor: 'var(--inst-accent)' }}
+                            />
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ fontSize: 13, color: 'var(--inst-text)' }}>{q.question}</div>
+                              <div className="eb-picker-meta" title="Instructor who uploaded this question">
+                                <User size={11} /> Uploaded by {q.createdBy}
+                              </div>
                             </div>
+                            {isSelected && (
+                              <span className="eb-pick-order" title={`Item ${order} of ${selectedCount} in this exam`}>{order}</span>
+                            )}
+                            <span className={DIFFICULTY_BADGE[q.difficulty]}>{q.difficulty}</span>
                           </div>
+                        );
+                      })
+                    )}
+                  </div>
 
-                          {/* Pick number: nagbibilang ng naka-check */}
-                          {isSelected && (
-                            <span
-                              title={`Item ${order} of ${selectedCount} in this exam`}
-                              style={{
-                                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                minWidth: 26, height: 20, padding: '0 7px', borderRadius: 10,
-                                background: 'var(--inst-accent)', color: '#fff',
-                                fontSize: 11, fontWeight: 700, flexShrink: 0,
-                              }}
-                            >
-                              {order}
-                            </span>
-                          )}
-
-                          <span className={DIFFICULTY_BADGE[q.difficulty]}>{q.difficulty}</span>
-                          <span className={CATEGORY_BADGE[q.category]}>
-                            {q.category === 'Major' ? (q.major || 'Untagged') : q.category}
-                          </span>
-                        </div>
-                      );
-                    })
+                  {selectedCount >= MAX_QUESTIONS_PER_EXAM && (
+                    <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--inst-warning)' }}>
+                      Maximum of {MAX_QUESTIONS_PER_EXAM} questions reached. Uncheck one to pick another.
+                    </p>
                   )}
                 </div>
+              )}
 
-                {selectedCount >= MAX_QUESTIONS_PER_EXAM && (
-                  <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--inst-warning)' }}>
-                    Maximum of {MAX_QUESTIONS_PER_EXAM} questions reached. Uncheck one to pick another.
-                  </p>
-                )}
-              </div>
+              {/* ── Step 3: Review & Publish ── */}
+              {step === 3 && (
+                <div className="eb-review">
+                  <dl className="eb-review-list">
+                    <div><dt>Exam Title</dt><dd>{form.name || '—'}</dd></div>
+                    {form.description && <div><dt>Description</dt><dd>{form.description}</dd></div>}
+                    <div>
+                      <dt>Category</dt>
+                      <dd>{categoryLabel(form.category, form.major)} · Set {form.set_number}</dd>
+                    </div>
+                    <div><dt>Time Limit</dt><dd>{form.duration} minutes</dd></div>
+                    <div><dt>Questions</dt><dd>{selectedCount} / {MAX_QUESTIONS_PER_EXAM}</dd></div>
+                    <div><dt>Total Points</dt><dd>{totalPoints}</dd></div>
+                    {SETTING_ROWS.map(({ key, label }) => (
+                      <div key={key}>
+                        <dt>{label}</dt>
+                        <dd>
+                          <span className={`inst-badge ${form[key] ? 'inst-badge-success' : 'inst-badge-neutral'}`}>
+                            {form[key] ? 'On' : 'Off'}
+                          </span>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
 
+                  <div className="eb-publish">
+                    <p>
+                      <strong>Publish</strong> makes this exam available to students assigned to {form.category} Set {form.set_number}.
+                      {' '}<strong>Save as Draft</strong> keeps it hidden until you publish it.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="inst-modal-footer eb-footer">
+              {step > 1 ? (
+                <button type="button" className="inst-btn inst-btn-secondary inst-btn-sm" onClick={() => setStep(step - 1)}>
+                  <ChevronLeft size={13} /> Back
+                </button>
+              ) : (
+                <button type="button" className="inst-btn inst-btn-secondary inst-btn-sm" onClick={closeModal}>Cancel</button>
+              )}
+              <div style={{ flex: 1 }} />
+              {step < 3 ? (
+                <button type="button" className="inst-btn inst-btn-primary inst-btn-sm" onClick={() => goToStep(step + 1)}>
+                  Next: {STEPS[step]} <ChevronRight size={13} />
+                </button>
+              ) : (
+                <>
+                  <button type="button" className="inst-btn inst-btn-secondary inst-btn-sm" onClick={() => handleSave('draft')} disabled={saving}>
+                    <Save size={13} /> {saving && savingAs === 'draft' ? 'Saving...' : 'Save as Draft'}
+                  </button>
+                  <button type="button" className="inst-btn inst-btn-primary inst-btn-sm" onClick={() => handleSave('active')} disabled={saving}>
+                    <Send size={13} /> {saving && savingAs === 'active' ? 'Publishing...' : editItem && form.status === 'active' ? 'Update & Keep Published' : 'Publish'}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

@@ -1,6 +1,6 @@
 // frontend/src/pages/instructor/QuestionBankPage.jsx
-import { useState, useRef } from 'react';
-import { BookOpen, Plus, Search, Edit2, Trash2, X, Upload, FileText, CheckCircle, AlertCircle, Copy, ClipboardCheck } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { BookOpen, Plus, Search, Edit2, Trash2, X, Upload, FileText, CheckCircle, AlertCircle, Copy, ClipboardCheck, Download, RotateCcw, ChevronLeft, ChevronRight, Layers, Gauge } from 'lucide-react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import useQuestionBank from '../../hooks/useQuestionBank';
@@ -16,6 +16,31 @@ const CATEGORIES = ['All', 'GenEd', 'ProfEd', 'Major'];
 // Bawat category ay may Set 1, 2 at 3 — hanggang 180 questions bawat set (dapat tugma sa backend).
 const SETS = [1, 2, 3];
 const MAX_PER_SET = 180;
+const DIFFICULTIES = ['Easy', 'Medium', 'Hard'];
+const PAGE_SIZE = 25;
+
+// CSV export ng mga question (bukas sa Excel / Google Sheets)
+function downloadQuestionsCsv(rows) {
+  const esc = (v) => {
+    const text = String(v ?? '');
+    return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+  const header = ['#', 'Question', 'Category', 'Set', 'Major', 'Subject', 'Difficulty',
+    'Choice A', 'Choice B', 'Choice C', 'Choice D', 'Answer', 'Explanation'];
+  const lines = rows.map((q, i) => [
+    i + 1, q.question, q.category, q.set_number || 1, q.major || '', q.subject || '', q.difficulty,
+    ...(q.choices || []).slice(0, 4), String.fromCharCode(65 + (q.answer || 0)), q.explanation || '',
+  ].map(esc).join(','));
+  const csv = '\ufeff' + [header.join(','), ...lines].join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `question-bank-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 const CATEGORY_LABELS = { GenEd: 'General Education', ProfEd: 'Professional Education', Major: 'Major / Specialization' };
 
 // Pulls text out of a PDF while preserving line breaks (detected via
@@ -212,6 +237,9 @@ export default function QuestionBankPage() {
   const [search, setSearch]       = useState('');
   const [filter, setFilter]       = useState('All');
   const [activeSet, setActiveSet] = useState('All'); // 'All' | 1 | 2 | 3
+  const [subjectFilter, setSubjectFilter] = useState('All');
+  const [difficultyFilter, setDifficultyFilter] = useState('All');
+  const [page, setPage] = useState(1);
   const [showModal, setShowModal] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [pdfExtracting, setPdfExtracting] = useState(false);
@@ -237,8 +265,29 @@ export default function QuestionBankPage() {
     const matchSearch = q.question.toLowerCase().includes(search.toLowerCase());
     const matchCat    = filter === 'All' || q.category === filter;
     const matchSet    = activeSet === 'All' || (q.set_number || 1) === activeSet;
-    return matchSearch && matchCat && matchSet;
+    const matchSubj   = subjectFilter === 'All' || (q.subject || '') === subjectFilter;
+    const matchDiff   = difficultyFilter === 'All' || q.difficulty === difficultyFilter;
+    return matchSearch && matchCat && matchSet && matchSubj && matchDiff;
   });
+
+  // Mga subject na ginamit sa bank (para sa Subject filter)
+  const subjects = [...new Set(questions.map((q) => q.subject).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const difficultyCount = (d) => questions.filter((q) => q.difficulty === d).length;
+  const filtersActive = search || filter !== 'All' || activeSet !== 'All' || subjectFilter !== 'All' || difficultyFilter !== 'All';
+  const resetFilters = () => {
+    setSearch('');
+    setFilter('All');
+    setActiveSet('All');
+    setSubjectFilter('All');
+    setDifficultyFilter('All');
+  };
+
+  // Pagination (bumabalik sa page 1 kapag nagbago ang filter)
+  useEffect(() => { setPage(1); }, [search, filter, activeSet, subjectFilter, difficultyFilter]);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const pageStart = (currentPage - 1) * PAGE_SIZE;
+  const pageRows = filtered.slice(pageStart, pageStart + PAGE_SIZE);
 
   // Every question in the selected category (+ set, kung may napili) — ignores the search box.
   const categoryQuestions = filter === 'All'
@@ -456,6 +505,14 @@ export default function QuestionBankPage() {
           <button className="inst-btn inst-btn-secondary inst-btn-sm" onClick={() => setShowImport(true)}>
             <Upload size={13} /> Import from PDF
           </button>
+          <button
+            className="inst-btn inst-btn-secondary inst-btn-sm"
+            onClick={() => downloadQuestionsCsv(filtered)}
+            disabled={filtered.length === 0}
+            title="Download the questions shown below as a CSV file"
+          >
+            <Download size={13} /> Export
+          </button>
           <button className="inst-btn inst-btn-primary inst-btn-sm" onClick={openAdd}>
             <Plus size={13} /> Add Question
           </button>
@@ -463,6 +520,31 @@ export default function QuestionBankPage() {
       </div>
 
       <div className="inst-content">
+        {/* ── Question counts ── */}
+        <div className="inst-stats-grid qb-stats-grid">
+          {[
+            { label: 'Total Questions', value: questions.length, sub: 'In your question bank', icon: BookOpen, color: 'blue', diff: 'All' },
+            { label: 'Easy', value: difficultyCount('Easy'), sub: 'Difficulty', icon: Gauge, color: 'green', diff: 'Easy' },
+            { label: 'Medium', value: difficultyCount('Medium'), sub: 'Difficulty', icon: Layers, color: 'amber', diff: 'Medium' },
+            { label: 'Hard', value: difficultyCount('Hard'), sub: 'Difficulty', icon: AlertCircle, color: 'purple', diff: 'Hard' },
+          ].map(({ label, value, sub, icon: Icon, color, diff }) => (
+            <button
+              type="button"
+              key={label}
+              className={`inst-stat-card qb-stat-btn ${difficultyFilter === diff && diff !== 'All' ? 'active' : ''}`}
+              onClick={() => setDifficultyFilter(diff === difficultyFilter ? 'All' : diff)}
+              title={diff === 'All' ? 'Show all difficulties' : `Show ${diff} questions only`}
+            >
+              <div className="inst-stat-header">
+                <span className="inst-stat-label">{label}</span>
+                <div className={`inst-stat-icon ${color}`}><Icon size={16} /></div>
+              </div>
+              <div className="inst-stat-value">{value}</div>
+              <div className="inst-stat-sub">{sub}</div>
+            </button>
+          ))}
+        </div>
+
         {/* ── Sets overview: bawat category ay may Set 1, 2, 3 (max 180 bawat isa) ── */}
         <div className="qb-sets-grid">
           {['GenEd', 'ProfEd', 'Major'].map((cat) => {
@@ -516,6 +598,29 @@ export default function QuestionBankPage() {
                 <option value="All">All sets</option>
                 {SETS.map((n) => <option key={n} value={n}>Set {n}</option>)}
               </select>
+              <select
+                className="inst-form-select qb-set-select"
+                value={subjectFilter}
+                onChange={(e) => setSubjectFilter(e.target.value)}
+                aria-label="Filter by subject"
+              >
+                <option value="All">All subjects</option>
+                {subjects.map((subj) => <option key={subj} value={subj}>{subj}</option>)}
+              </select>
+              <select
+                className="inst-form-select qb-set-select"
+                value={difficultyFilter}
+                onChange={(e) => setDifficultyFilter(e.target.value)}
+                aria-label="Filter by difficulty"
+              >
+                <option value="All">All difficulty</option>
+                {DIFFICULTIES.map((d) => <option key={d} value={d}>{d}</option>)}
+              </select>
+              {filtersActive && (
+                <button className="inst-btn inst-btn-secondary inst-btn-sm" onClick={resetFilters} title="Clear all filters">
+                  <RotateCcw size={13} /> Reset
+                </button>
+              )}
               {selectedIds.length > 0 && (
                 <>
                   <button
@@ -549,8 +654,8 @@ export default function QuestionBankPage() {
           </div>
 
           {filtered.length === 0 ? (
-            <EmptyState icon={BookOpen} title={search ? 'No matching questions' : 'No questions yet'}>
-              {search ? 'Try a different search term or category.' : 'Add a question or import a PDF to start building your bank.'}
+            <EmptyState icon={BookOpen} title={filtersActive ? 'No matching questions' : 'No questions yet'}>
+              {filtersActive ? 'Try a different search term or filter.' : 'Add a question or import a PDF to start building your bank.'}
             </EmptyState>
           ) : (
             <div className="table-scroll">
@@ -571,12 +676,12 @@ export default function QuestionBankPage() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((q, idx) => (
+                {pageRows.map((q, idx) => (
                   <tr key={q.id}>
                     <td>
                       <input type="checkbox" checked={selected.has(q.id)} onChange={() => toggleOne(q.id)} />
                     </td>
-                    <td style={{ fontSize: 12.5, color: 'var(--inst-text-muted)', fontWeight: 600 }}>{idx + 1}</td>
+                    <td style={{ fontSize: 12.5, color: 'var(--inst-text-muted)', fontWeight: 600 }}>{pageStart + idx + 1}</td>
                     <td style={{ fontWeight: 500, fontSize: 13 }}>{q.question}</td>
                     <td>
                       <span className={CATEGORY_BADGE[q.category]}>
@@ -604,8 +709,24 @@ export default function QuestionBankPage() {
             </div>
           )}
 
-          <div className="inst-save-bar">
-            <p>Showing {filtered.length} of {questions.length} questions</p>
+          <div className="inst-save-bar qb-pager-bar">
+            <p>
+              {filtered.length === 0
+                ? `Showing 0 of ${questions.length} questions`
+                : `Showing ${pageStart + 1}–${pageStart + pageRows.length} of ${filtered.length} questions`}
+              {filtered.length !== questions.length && ` (filtered from ${questions.length})`}
+            </p>
+            {pageCount > 1 && (
+              <div className="qb-pager" role="navigation" aria-label="Question pages">
+                <button className="inst-btn-icon" onClick={() => setPage(currentPage - 1)} disabled={currentPage === 1} aria-label="Previous page">
+                  <ChevronLeft size={14} />
+                </button>
+                <span className="qb-pager-label">Page {currentPage} of {pageCount}</span>
+                <button className="inst-btn-icon" onClick={() => setPage(currentPage + 1)} disabled={currentPage === pageCount} aria-label="Next page">
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>

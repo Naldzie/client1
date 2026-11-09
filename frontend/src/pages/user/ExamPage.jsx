@@ -53,6 +53,8 @@ export default function ExamPage() {
   const [questionsReady, setQuestionsReady] = useState(false);
   const [config, setConfig] = useState(null);       // global exam config (autoSubmit, maxAttempts, ...)
   const [attemptsUsed, setAttemptsUsed] = useState(0);
+  // Exam Settings ng exam (galing sa Exam Builder; fallback = global Exam Config)
+  const [examSettings, setExamSettings] = useState(null);
 
   // Exam config: kailangan bago magsimula ang timer para tama ang autoSubmit
   useEffect(() => {
@@ -71,10 +73,15 @@ export default function ExamPage() {
         try {
           const exam = await examApi.getExamById(examId);
           setAttemptsUsed(exam.attempts_used ?? 0);
+          setExamSettings(exam.settings || null);
+          const shuffleOpts = !!exam.settings?.shuffle_options;
           const mapped = exam.questions.map((q) => ({
             id: q.id,
             question: q.question,
             choices: q.choices,
+            // Shuffle Options: iba ang pagkakasunod sa screen, pero ang sagot ay naka-save
+            // pa rin bilang orihinal na index (para tama ang scoring at save & resume).
+            choiceOrder: shuffleOpts ? shuffle(q.choices.map((_c, i) => i)) : null,
             answer: q.answer,
             subject: q.subject || q.category,
             explanation: q.explanation,
@@ -103,7 +110,8 @@ export default function ExamPage() {
             setElapsedBefore(progress.time_taken_seconds || 0);
             setResumed(true);
           } else {
-            setQuestions(shuffleQuestions ? shuffle(mapped) : mapped);
+            const shouldShuffle = exam.settings?.shuffle_questions ?? shuffleQuestions;
+            setQuestions(shouldShuffle ? shuffle(mapped) : mapped);
           }
         } catch (err) {
           console.error('Failed to load exam:', err);
@@ -263,6 +271,14 @@ export default function ExamPage() {
       console.error('Failed to save exam attempt:', err);
     }
 
+    // Show Results Immediately = off: hindi muna ipapakita ang score pagkatapos mag-submit
+    const showResults = savedAttempt?.show_results ?? examSettings?.show_results ?? true;
+    if (savedAttempt && !showResults) {
+      showAlert('Your exam has been submitted. You can view your score anytime in My Scores.', 'success');
+      navigate('/dashboard/scores', { replace: true });
+      return;
+    }
+
     navigate(savedAttempt ? `/dashboard/results/${savedAttempt.id}` : '/dashboard/results', {
       replace: true,
       state: {
@@ -278,6 +294,7 @@ export default function ExamPage() {
         answers,
         questions,
         subjectBreakdown,
+        allowReview: savedAttempt?.allow_review,
       },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -593,7 +610,8 @@ export default function ExamPage() {
               <p className="exam-q-text" id="exam-q-text">{q.question}</p>
 
               <div className="exam-choices" role="group" aria-labelledby="exam-q-text">
-                {q.choices.map((choice, i) => {
+                {(q.choiceOrder || q.choices.map((_c, i) => i)).map((i, pos) => {
+                  const choice = q.choices[i];
                   const selected = answers[current] === i;
                   return (
                     <button
@@ -605,7 +623,7 @@ export default function ExamPage() {
                       aria-disabled={timeUp || undefined}
                     >
                       <span className="exam-choice-letter">
-                        {String.fromCharCode(65 + i)}
+                        {String.fromCharCode(65 + pos)}
                       </span>
                       <span className="exam-choice-text">{choice}</span>
                       {selected && <CheckCircle2 size={18} className="exam-choice-check" aria-hidden="true" />}

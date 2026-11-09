@@ -93,6 +93,11 @@ class Exam(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft')
     set_number = models.PositiveSmallIntegerField(choices=SET_CHOICES, default=1, db_index=True)
     duration_minutes = models.IntegerField(default=60)
+    # Exam Settings (per exam). null = sundin ang global Exam Config ng super admin.
+    shuffle_questions = models.BooleanField(null=True, blank=True)
+    shuffle_options = models.BooleanField(null=True, blank=True)
+    show_results = models.BooleanField(null=True, blank=True)
+    allow_review = models.BooleanField(null=True, blank=True)
     passing_score = models.IntegerField(default=75)
     is_active = models.BooleanField(default=True)
     questions = models.ManyToManyField(Question, related_name='exams', blank=True)
@@ -111,6 +116,17 @@ class Exam(models.Model):
 
     def __str__(self):
         return self.title
+
+    def effective_settings(self, config=None):
+        """Exam Settings na talagang gagamitin: per-exam kung naka-set, kung hindi ay global."""
+        config = config or ExamConfig.load()
+        pick = lambda own, fallback: fallback if own is None else own  # noqa: E731
+        return {
+            'shuffle_questions': pick(self.shuffle_questions, config.shuffleQuestions),
+            'shuffle_options': pick(self.shuffle_options, False),
+            'show_results': pick(self.show_results, config.showResults),
+            'allow_review': pick(self.allow_review, config.allowReview),
+        }
 
 
 class SubmittedAttemptManager(models.Manager):

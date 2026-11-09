@@ -489,3 +489,103 @@
 @media (max-width: 1024px) {
   .qb-sets-grid { grid-template-columns: 1fr; }
 }
+
+/* ── Question Bank: count cards (clickable = difficulty filter) + pages ─── */
+.qb-stats-grid { margin-bottom: 16px; }
+.qb-stat-btn { text-align: left; font: inherit; cursor: pointer; width: 100%; }
+.qb-stat-btn:hover { border-color: var(--inst-accent-mid); }
+.qb-stat-btn.active { border-color: var(--inst-accent); box-shadow: 0 0 0 3px var(--inst-accent-soft); }
+.qb-pager-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.qb-pager { display: inline-flex; align-items: center; gap: 8px; }
+.qb-pager-label { font-size: 12.5px; color: var(--inst-text-sub); font-weight: 600; }
+.qb-pager .inst-btn-icon:disabled { opacity: 0.4; cursor: default; }
+
+/* ── Exam Builder: 3-step wizard ─────────────────────────────────────────── */
+.eb-modal { max-width: 860px; display: flex; flex-direction: column; overflow: hidden; }
+.eb-modal .inst-modal-body { overflow-y: auto; flex: 1; min-height: 0; }
+.eb-modal-header { display: flex; align-items: center; gap: 12px; }
+.eb-steps {
+  list-style: none; margin: 0; padding: 14px 24px; display: flex; gap: 8px;
+  border-bottom: 1px solid var(--inst-border); background: var(--inst-bg);
+}
+.eb-step { flex: 1; display: flex; align-items: center; min-width: 0; }
+.eb-step:not(:last-child)::after {
+  content: ''; flex: 1; height: 2px; margin: 0 8px; border-radius: 2px; background: var(--inst-border-dark);
+}
+.eb-step.done:not(:last-child)::after { background: var(--inst-accent); }
+.eb-step button {
+  display: inline-flex; align-items: center; gap: 8px; padding: 0; border: none; background: none;
+  font: inherit; cursor: pointer; color: var(--inst-text-muted); white-space: nowrap;
+}
+.eb-step-num {
+  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid var(--inst-border-dark); background: var(--inst-surface);
+  font-size: 12.5px; font-weight: 700;
+}
+.eb-step-label { font-size: 12.5px; font-weight: 600; }
+.eb-step.current button, .eb-step.done button { color: var(--inst-text); }
+.eb-step.current .eb-step-num { border-color: var(--inst-accent); background: var(--inst-accent); color: #fff; box-shadow: 0 0 0 4px var(--inst-accent-soft); }
+.eb-step.done .eb-step-num { border-color: var(--inst-accent); color: var(--inst-accent); }
+
+.eb-details { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; align-items: start; }
+.eb-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.eb-req { color: var(--inst-danger); }
+.eb-readonly {
+  padding: 9px 12px; border: 1px solid var(--inst-border); border-radius: var(--inst-radius);
+  background: var(--inst-bg); font-size: 13.5px; font-weight: 700; color: var(--inst-text);
+}
+.eb-settings {
+  border: 1px solid var(--inst-border); border-radius: var(--inst-radius-lg);
+  padding: 16px; background: var(--inst-bg);
+}
+.eb-settings h4 { margin: 0 0 10px; font-size: 13.5px; font-weight: 700; color: var(--inst-text); }
+.eb-toggle-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 0; border-top: 1px solid var(--inst-border); cursor: pointer;
+}
+.eb-toggle-row:first-of-type { border-top: none; }
+.eb-toggle-label { display: block; font-size: 13px; font-weight: 600; color: var(--inst-text); }
+.eb-toggle-hint { display: block; font-size: 11.5px; color: var(--inst-text-muted); margin-top: 2px; }
+.eb-switch {
+  appearance: none; -webkit-appearance: none; flex-shrink: 0; position: relative; cursor: pointer;
+  width: 38px; height: 22px; border-radius: 99px; background: var(--inst-border-dark); transition: background 0.15s;
+}
+.eb-switch::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); transition: transform 0.15s;
+}
+.eb-switch:checked { background: var(--inst-accent); }
+.eb-switch:checked::after { transform: translateX(16px); }
+.eb-switch:focus-visible { outline: 2px solid var(--inst-accent); outline-offset: 2px; }
+
+.eb-inline-select { width: auto; padding-top: 6px; padding-bottom: 6px; font-size: 12.5px; }
+.eb-picker { border: 1px solid var(--inst-border); border-radius: var(--inst-radius); overflow: hidden auto; max-height: 420px; }
+.eb-picker-empty { padding: 20px; text-align: center; font-size: 13px; color: var(--inst-text-sub); }
+.eb-picker-row {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer;
+  border-bottom: 1px solid var(--inst-border); transition: background 0.15s, opacity 0.15s;
+}
+.eb-picker-row.selected { background: var(--inst-accent-soft); }
+.eb-picker-row.disabled { cursor: not-allowed; opacity: 0.45; }
+.eb-picker-num { width: 30px; flex-shrink: 0; text-align: right; font-size: 11.5px; font-weight: 600; color: var(--inst-text-muted); }
+.eb-picker-meta { display: flex; align-items: center; gap: 4px; margin-top: 3px; font-size: 11px; color: var(--inst-text-muted); }
+.eb-pick-order {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 20px; padding: 0 7px;
+  border-radius: 10px; background: var(--inst-accent); color: #fff; font-size: 11px; font-weight: 700; flex-shrink: 0;
+}
+
+.eb-review-list { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+.eb-review-list div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--inst-border); }
+.eb-review-list dt { font-size: 12.5px; color: var(--inst-text-muted); }
+.eb-review-list dd { margin: 0; font-size: 13px; font-weight: 600; color: var(--inst-text); text-align: right; }
+.eb-publish { margin-top: 18px; padding: 12px 14px; border-radius: var(--inst-radius); background: var(--inst-accent-soft); }
+.eb-publish p { margin: 0; font-size: 12.5px; color: var(--inst-text-sub); line-height: 1.5; }
+.eb-footer { position: sticky; bottom: 0; background: var(--inst-surface); align-items: center; }
+
+@media (max-width: 760px) {
+  .eb-details, .eb-review-list, .eb-grid-2 { grid-template-columns: 1fr; }
+  .eb-steps { padding: 12px 16px; }
+  .eb-step-label { display: none; }
+  .eb-step.current .eb-step-label { display: inline; }
+}

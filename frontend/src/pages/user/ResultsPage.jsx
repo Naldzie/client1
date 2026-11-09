@@ -34,6 +34,7 @@ function mapAttemptToState(a) {
     answers: a.detail?.answers || {},
     subjectBreakdown: a.subject_breakdown || {},
     date: a.created_at,
+    allowReview: a.allow_review,
   };
 }
 
@@ -74,6 +75,8 @@ export default function ResultsPage() {
   }, [attemptId]);
 
   const data = state || fetchedState;
+  // Allow Review ng exam (Exam Builder); kapag wala, ang global Exam Config
+  const canExplain = data?.allowReview ?? allowExplanations;
 
   if (fetching) {
     return <PageLoader area="user" title="Exam Results" label="Loading result…" rows={4} />;
@@ -452,7 +455,7 @@ export default function ResultsPage() {
                         {q.choices.map((choiceText, ci) => {
                           const isTheCorrect = ci === q.answer;
                           const isThePicked  = ci === userAnswer;
-                          const exp = allowExplanations ? (choiceExps[ci] || '').trim() : '';
+                          const exp = canExplain ? (choiceExps[ci] || '').trim() : '';
 
                           const borderColor = isTheCorrect
                             ? 'var(--user-accent)'
@@ -488,7 +491,7 @@ export default function ResultsPage() {
                               </div>
                               {exp ? (
                                 <p style={{ fontSize: 12.5, color: 'var(--user-text-sub)', margin: 0, lineHeight: 1.6 }}>{exp}</p>
-                              ) : isTheCorrect && allowExplanations && q.explanation ? (
+                              ) : isTheCorrect && canExplain && q.explanation ? (
                                 // Fallback sa lumang single explanation para sa mga attempt
                                 // na na-save bago nagkaroon ng per-choice explanations.
                                 <p style={{ fontSize: 12.5, color: 'var(--user-text-sub)', margin: 0, lineHeight: 1.6 }}>{q.explanation}</p>
