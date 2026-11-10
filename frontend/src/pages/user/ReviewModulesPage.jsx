@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef } from 'react';
-import { FolderOpen, Download, FileText, Search, Eye, X, Loader2, AlertCircle, User } from 'lucide-react';
+import { useState, useCallback } from 'react';
+import { FolderOpen, Download, FileText, Search, Eye } from 'lucide-react';
 import useReviewModules, { formatFileSize } from '../../hooks/useReviewModules';
+import ModulePreviewModal from '../../components/ModulePreviewModal';
 
 const CATEGORIES = ['All', 'GenEd', 'ProfEd', 'Major'];
 
@@ -11,132 +12,15 @@ const CATEGORY_BADGE = {
   Major:  'u-badge u-badge-purple',
 };
 
-const IMAGE_RE = /\.(png|jpe?g|gif|webp|bmp|svg)$/i;
-const TEXT_RE = /\.(txt|md|csv|json|log|rtf)$/i;
-
-// Ano ang ipapakita sa modal base sa content-type ng Blob / pangalan ng file.
-function previewKind(type = '', fileName = '') {
-  const t = (type || '').toLowerCase();
-  if (t.includes('pdf') || /\.pdf$/i.test(fileName)) return 'pdf';
-  if (t.startsWith('image/') || IMAGE_RE.test(fileName)) return 'image';
-  if (t.includes('wordprocessingml') || /\.docx$/i.test(fileName)) return 'docx';
-  if (t.startsWith('text/') || TEXT_RE.test(fileName)) return 'text';
-  return 'other'; // hindi kayang i-render ng browser — fallback na lang
-}
-
-const errText = (err, fallback) =>
-  err?.response?.data?.detail || err?.message || fallback;
-
-// ── DOCX preview (docx-preview) ─────────────────────────────────────────────
-// Dynamic import: hindi nasasama ang docx-preview sa main bundle —
-// na-download lang ito kapag may ni-preview na Word document.
-function DocxPreview({ blob }) {
-  const hostRef = useRef(null);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const host = hostRef.current;
-    if (!host) return undefined;
-    host.innerHTML = '';
-
-    (async () => {
-      try {
-        const { renderAsync } = await import('docx-preview');
-        if (cancelled || !hostRef.current) return;
-        await renderAsync(blob, hostRef.current, undefined, {
-          inWrapper: true,
-          breakPages: true,
-          ignoreLastRenderedPageBreak: true,
-        });
-      } catch (err) {
-        console.error('DOCX render failed:', err);
-        if (!cancelled) setError('Could not render this Word document.');
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-      if (host) host.innerHTML = '';
-    };
-  }, [blob]);
-
-  if (error) {
-    return (
-      <div className="u-preview-msg u-preview-error">
-        <AlertCircle size={26} />
-        <p>{error}</p>
-      </div>
-    );
-  }
-  return <div className="u-docx-host" ref={hostRef} />;
-}
-
-// ── Plain-text preview (txt, csv, md, ...) ──────────────────────────────────
-function TextPreview({ blob }) {
-  const [text, setText] = useState(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    blob.text()
-      .then((t) => { if (!cancelled) setText(t); })
-      .catch(() => { if (!cancelled) setText(''); });
-    return () => { cancelled = true; };
-  }, [blob]);
-
-  return <pre className="u-preview-text">{text === null ? 'Loading...' : text}</pre>;
-}
-
 export default function ReviewModulesPage() {
   const { modules, downloadModule, fetchPreview } = useReviewModules();
 
   const [filter, setFilter] = useState('All');
   const [search, setSearch] = useState('');
 
-  // Preview modal: { module, blob, url, kind, loading, error } | null
-  const [preview, setPreview] = useState(null);
-  // Binibilang ang mga request para hindi ma-overwrite ang state
-  // kapag mabilis na binuksan/isara ang modal habang naglo-load pa.
-  const previewReq = useRef(0);
-
-  // I-revoke ang blob URL kapag pinalitan o isinara ang preview (memory leak).
-  useEffect(() => {
-    if (!preview?.url) return undefined;
-    return () => URL.revokeObjectURL(preview.url);
-  }, [preview?.url]);
-
-  const openPreview = async (m) => {
-    const req = ++previewReq.current;
-    setPreview({ module: m, blob: null, url: null, kind: 'other', loading: true, error: null });
-    try {
-      const blob = await fetchPreview(m);
-      if (previewReq.current !== req) return; // na-isara na habang naglo-load
-      setPreview({
-        module: m,
-        blob,
-        url: URL.createObjectURL(blob),
-        kind: previewKind(blob.type, m.fileName),
-        loading: false,
-        error: null,
-      });
-    } catch (err) {
-      if (previewReq.current !== req) return;
-      setPreview({ module: m, blob: null, url: null, kind: 'other', loading: false, error: errText(err, 'Could not load this file for preview.') });
-    }
-  };
-
-  const closePreview = () => {
-    previewReq.current += 1; // kanselahin ang nakalinyang request
-    setPreview(null);
-  };
-
-  // Isara gamit ang Escape.
-  useEffect(() => {
-    if (!preview) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') closePreview(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [preview]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Ang module na naka-preview (null = sarado). Ang loading/rendering ay nasa ModulePreviewModal.
+  const [previewing, setPreviewing] = useState(null);
+  const closePreview = useCallback(() => setPreviewing(null), []);
 
   const filtered = modules.filter((m) => {
     const matchCat = filter === 'All' || m.category === filter;
@@ -194,7 +78,7 @@ export default function ReviewModulesPage() {
                 <div
                   key={m.id}
                   style={{
-                    display: 'flex', alignItems: 'center', gap: 14,
+                    display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap',
                     padding: '16px 20px', borderBottom: '1px solid var(--user-border)',
                   }}
                 >
@@ -206,8 +90,8 @@ export default function ReviewModulesPage() {
                     <FileText size={18} />
                   </div>
 
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3 }}>
+                  <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3, flexWrap: 'wrap' }}>
                       <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--user-text)' }}>{m.title}</span>
                       <span className={CATEGORY_BADGE[m.category]}>{m.category}</span>
                     </div>
@@ -220,10 +104,11 @@ export default function ReviewModulesPage() {
                     </p>
                   </div>
 
+                  <div style={{ display: 'flex', gap: 8, marginLeft: 'auto', flexShrink: 0 }}>
                   <button
                     className="exam-btn exam-btn-secondary"
                     style={{ fontSize: 12, padding: '8px 16px', flexShrink: 0 }}
-                    onClick={() => openPreview(m)}
+                    onClick={() => setPreviewing(m)}
                   >
                     <Eye size={13} /> Preview
                   </button>
@@ -234,6 +119,7 @@ export default function ReviewModulesPage() {
                   >
                     <Download size={13} /> Download
                   </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -245,93 +131,13 @@ export default function ReviewModulesPage() {
         </div>
       </div>
 
-      {/* ── Preview modal ── */}
-      {preview && (
-        <div className="u-preview-overlay" onClick={closePreview}>
-          <div
-            className="u-preview-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Preview: ${preview.module.title}`}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="u-preview-head">
-              <div className="u-preview-titles">
-                <span className="u-preview-title">{preview.module.title}</span>
-                <span className="u-preview-file">
-                  {preview.module.fileName}
-                  {preview.module.uploadedBy ? ` · Uploaded by ${preview.module.uploadedBy}` : ''}
-                </span>
-              </div>
-              <div className="u-preview-tools">
-                <button
-                  className="exam-btn exam-btn-primary"
-                  style={{ fontSize: 12, padding: '7px 14px' }}
-                  onClick={() => downloadModule(preview.module)}
-                >
-                  <Download size={13} /> Download
-                </button>
-                <button className="u-preview-close" onClick={closePreview} aria-label="Close preview">
-                  <X size={17} />
-                </button>
-              </div>
-            </div>
-
-            <div className="u-preview-body">
-              {preview.loading && (
-                <div className="u-preview-msg">
-                  <Loader2 className="u-preview-spin" size={26} />
-                  <p>Loading preview...</p>
-                </div>
-              )}
-
-              {!preview.loading && preview.error && (
-                <div className="u-preview-msg u-preview-error">
-                  <AlertCircle size={26} />
-                  <p>{preview.error}</p>
-                  <button
-                    className="exam-btn exam-btn-primary"
-                    style={{ fontSize: 12, padding: '8px 16px' }}
-                    onClick={() => downloadModule(preview.module)}
-                  >
-                    <Download size={13} /> Download instead
-                  </button>
-                </div>
-              )}
-
-              {!preview.loading && !preview.error && preview.kind === 'pdf' && (
-                <iframe className="u-preview-frame" title={preview.module.title} src={preview.url} />
-              )}
-
-              {!preview.loading && !preview.error && preview.kind === 'image' && (
-                <img className="u-preview-img" src={preview.url} alt={preview.module.title} />
-              )}
-
-              {!preview.loading && !preview.error && preview.kind === 'docx' && preview.blob && (
-                <DocxPreview blob={preview.blob} />
-              )}
-
-              {!preview.loading && !preview.error && preview.kind === 'text' && preview.blob && (
-                <TextPreview blob={preview.blob} />
-              )}
-
-              {!preview.loading && !preview.error && preview.kind === 'other' && (
-                <div className="u-preview-msg">
-                  <FileText size={26} />
-                  <p>This file type can't be previewed in the browser.</p>
-                  <button
-                    className="exam-btn exam-btn-primary"
-                    style={{ fontSize: 12, padding: '8px 16px' }}
-                    onClick={() => downloadModule(preview.module)}
-                  >
-                    <Download size={13} /> Download file
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <ModulePreviewModal
+        area="user"
+        module={previewing}
+        fetchBlob={fetchPreview}
+        onDownload={downloadModule}
+        onClose={closePreview}
+      />
     </>
   );
 }

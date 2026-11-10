@@ -1,6 +1,7 @@
-import { useState, useRef } from 'react';
-import { FolderOpen, Plus, Upload, Trash2, Download, X, FileText, User } from 'lucide-react';
+import { useState, useRef, useCallback } from 'react';
+import { FolderOpen, Plus, Upload, Trash2, Download, X, FileText, User, Eye } from 'lucide-react';
 import useReviewModules, { formatFileSize } from '../../hooks/useReviewModules';
+import ModulePreviewModal from '../../components/ModulePreviewModal';
 import useAuthStore from '../../auth/useAuthStore';
 import { showAlert, askConfirm } from '../../utils/alerts';
 import { majorsFor } from '../../utils/majors';
@@ -20,7 +21,9 @@ const EMPTY_FORM = { title: '', description: '', category: 'GenEd', major: '', f
 
 export default function ModulesPage() {
   const { user } = useAuthStore();
-  const { modules, addModule, removeModule, downloadModule } = useReviewModules();
+  const { modules, addModule, removeModule, downloadModule, fetchPreview } = useReviewModules();
+  const [previewing, setPreviewing] = useState(null);
+  const closePreview = useCallback(() => setPreviewing(null), []);
 
   const [filter, setFilter]       = useState('All');
   const [showModal, setShowModal] = useState(false);
@@ -166,6 +169,7 @@ export default function ModulesPage() {
                     </td>
                     <td>
                       <div style={{ display: 'flex', gap: 6 }}>
+                        <button className="btn-icon" onClick={() => setPreviewing(m)} title="Preview" aria-label={`Preview ${m.title}`}><Eye size={13} /></button>
                         <button className="btn-icon" onClick={() => downloadModule(m)} title="Download"><Download size={13} /></button>
                         <button className="btn-icon" onClick={() => handleDelete(m.id)} title="Delete" style={{ color: 'var(--admin-danger)' }}><Trash2 size={13} /></button>
                       </div>
@@ -322,6 +326,13 @@ export default function ModulesPage() {
           </div>
         </div>
       )}
+      <ModulePreviewModal
+        area="inst"
+        module={previewing}
+        fetchBlob={fetchPreview}
+        onDownload={downloadModule}
+        onClose={closePreview}
+      />
     </>
   );
 }

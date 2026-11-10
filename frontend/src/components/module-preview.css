@@ -1,0 +1,244 @@
+/* frontend/src/components/module-preview.css
+   Shared Review Module preview (student / instructor / admin).
+   Ang kulay ay galing sa CSS variables ng bawat role kaya sumusunod sa light/dark. */
+
+.mp-area-user {
+  --mp-bg: var(--user-bg);           --mp-surface: var(--user-surface);
+  --mp-border: var(--user-border);   --mp-text: var(--user-text);
+  --mp-text-sub: var(--user-text-sub); --mp-text-muted: var(--user-text-muted);
+  --mp-accent: var(--user-accent);   --mp-danger: var(--user-danger);
+  --mp-danger-soft: var(--user-danger-soft, rgba(220, 38, 38, 0.08));
+  --mp-radius: var(--user-radius);   --mp-radius-lg: var(--user-radius-lg);
+}
+.mp-area-inst {
+  --mp-bg: var(--inst-bg);           --mp-surface: var(--inst-surface);
+  --mp-border: var(--inst-border);   --mp-text: var(--inst-text);
+  --mp-text-sub: var(--inst-text-sub); --mp-text-muted: var(--inst-text-muted);
+  --mp-accent: var(--inst-accent);   --mp-danger: var(--inst-danger);
+  --mp-danger-soft: rgba(220, 38, 38, 0.08);
+  --mp-radius: var(--inst-radius);   --mp-radius-lg: var(--inst-radius-lg);
+}
+.mp-area-admin {
+  --mp-bg: var(--admin-bg);          --mp-surface: var(--admin-surface);
+  --mp-border: var(--admin-border);  --mp-text: var(--admin-text);
+  --mp-text-sub: var(--admin-text-sub); --mp-text-muted: var(--admin-text-muted);
+  --mp-accent: var(--admin-accent);  --mp-danger: var(--admin-danger);
+  --mp-danger-soft: rgba(220, 38, 38, 0.08);
+  --mp-radius: var(--admin-radius);  --mp-radius-lg: var(--admin-radius-lg);
+}
+
+.mp-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 22, 42, 0.6);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  animation: mp-fade 0.15s ease;
+}
+
+.mp-modal {
+  width: min(980px, 100%);
+  height: min(88vh, 860px);
+  background: var(--mp-surface);
+  color: var(--mp-text);
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius-lg);
+  box-shadow: 0 24px 60px rgba(15, 22, 42, 0.35);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: mp-pop 0.18s ease;
+}
+
+.mp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--mp-border);
+  background: var(--mp-surface);
+  flex-shrink: 0;
+}
+.mp-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mp-title, .mp-file {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-title { font-size: 14px; font-weight: 700; color: var(--mp-text); }
+.mp-file  { font-size: 11.5px; color: var(--mp-text-muted); }
+
+.mp-tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+.mp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: var(--mp-radius);
+  border: 1px solid var(--mp-border);
+  background: var(--mp-surface);
+  color: var(--mp-text);
+  cursor: pointer;
+  transition: filter 0.15s, background 0.15s;
+}
+.mp-btn-primary { background: var(--mp-accent); border-color: var(--mp-accent); color: #fff; }
+.mp-btn-primary:hover { filter: brightness(1.08); }
+.mp-btn:focus-visible, .mp-close:focus-visible { outline: 2px solid var(--mp-accent); outline-offset: 2px; }
+
+.mp-close {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius);
+  background: var(--mp-surface);
+  color: var(--mp-text-sub);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.mp-close:hover { background: var(--mp-danger-soft); border-color: var(--mp-danger); color: var(--mp-danger); }
+
+.mp-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  background: var(--mp-bg);
+}
+
+/* Scroll area para sa docx / pptx / pdf pages */
+.mp-scroll {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  background: #525659; /* neutral gray, gaya ng PDF viewer — kita ang gilid ng puting page */
+}
+.mp-scroll > .mp-msg { color: #e5e7eb; }
+.mp-scroll > .mp-msg svg { color: #cbd5e1; }
+
+.mp-frame { flex: 1; width: 100%; height: 100%; border: none; background: #525659; }
+.mp-img   { flex: 1; width: 100%; height: 100%; object-fit: contain; background: var(--mp-bg); }
+
+/* ── Word ── */
+.mp-docx { width: 100%; }
+.mp-docx .docx-wrapper {
+  background: transparent !important;   /* gray na ang .mp-scroll */
+  padding: 20px !important;
+  align-items: center;
+  /* Sukat = totoong lapad ng page (hindi ng screen) para tama ang fit-to-width zoom */
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+}
+.mp-docx .docx-wrapper > section.docx {
+  margin-bottom: 20px !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* ── PowerPoint ── */
+.mp-pptx { width: 100%; padding: 12px 0; }
+/* Ang library ay naglalagay ng fixed height (isang slide) + sariling scroll —
+   tinatanggal para lahat ng slide ay sunod-sunod at isang scroll lang, gaya ng PDF. */
+.mp-pptx .pptx-preview-wrapper {
+  height: auto !important;
+  overflow: visible !important;
+  background: transparent !important;
+  margin: 0 auto !important;
+}
+.mp-pptx .pptx-preview-slide-wrapper {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+  margin-bottom: 12px !important;
+}
+
+/* ── PDF (phone) ── */
+.mp-pdf {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0 16px;
+}
+.mp-pdf-page {
+  display: block;
+  width: calc(100% - 16px);
+  height: auto;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+.mp-text {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 20px 22px;
+  overflow: auto;
+  font-family: ui-monospace, Consolas, 'Courier New', monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--mp-text);
+  background: var(--mp-surface);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.mp-msg {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 32px 24px;
+  text-align: center;
+  color: var(--mp-text-sub);
+}
+.mp-msg p { margin: 0; font-size: 13.5px; line-height: 1.55; max-width: 420px; }
+.mp-msg svg { color: var(--mp-text-muted); }
+.mp-msg-error svg { color: var(--mp-danger) !important; }
+
+.mp-spin { animation: mp-rotate 0.9s linear infinite; }
+
+@keyframes mp-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mp-pop {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes mp-rotate { to { transform: rotate(360deg); } }
+
+/* ── Phone: full screen, walang sayang na gilid ── */
+@media (max-width: 640px) {
+  .mp-overlay { padding: 0; }
+  .mp-modal {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    border-radius: 0;
+    border: none;
+  }
+  .mp-head { padding: 10px 12px; }
+  .mp-docx .docx-wrapper { padding: 8px !important; }
+  .mp-docx .docx-wrapper > section.docx { margin-bottom: 8px !important; }
+  .mp-hide-xs { display: none; }
+  .mp-btn { padding: 7px 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-overlay, .mp-modal { animation: none; }
+}
