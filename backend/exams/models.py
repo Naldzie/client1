@@ -194,8 +194,10 @@ class ExamAttempt(models.Model):
 
 
 class StudentExamSet(models.Model):
-    """Ang set (1/2/3) na naka-assign sa isang student para sa isang category.
-    Permanente kapag na-assign na (pinipili ng backend ang set na may pinakakaunting student)."""
+    """LEGACY: dating random na assignment ng set (1/2/3) kada student kada category.
+    Sunod-sunod na ngayon ang pag-take (Set 1 → Set 2 → Set 3, pinipili ng
+    `exams/sets.py` ayon sa mga nasimulan nang attempt), kaya hindi na ito
+    ginagamit. Iniwan lang ang table para sa lumang data."""
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='exam_sets',
     )

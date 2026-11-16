@@ -179,8 +179,8 @@ export default function ExamSelectionPage() {
               <li>Timer auto-starts when you begin. Alerts at 30, 10, and 5 minutes. Exam auto-submits when time runs out.</li>
               <li>Questions are randomized.</li>
               <li>
-                You are assigned one set (Set 1, 2 or 3) per category. Finish GenEd to unlock ProfEd,
-                then ProfEd to unlock your Major.
+                Each category has up to 3 sets, taken in order — Set 1 first, then Set 2, then Set 3.
+                Finish all GenEd sets to unlock ProfEd, then all ProfEd sets to unlock your Major.
               </li>
               <li>
                 You can Save &amp; Exit and continue later — answered questions won&apos;t be shown again,
@@ -281,7 +281,10 @@ export default function ExamSelectionPage() {
                     {locked && <span className="u-badge u-badge-neutral">Limit reached</span>}
                     {seqLocked && <span className="u-badge u-badge-neutral"><Lock size={11} /> Locked</span>}
                     {matchingExam?.set_number && (
-                      <span className="u-badge u-badge-blue"><Layers size={11} /> Set {matchingExam.set_number}</span>
+                      <span className="u-badge u-badge-blue">
+                        <Layers size={11} /> Set {matchingExam.set_number}
+                        {matchingExam.set_count > 1 ? ` of ${matchingExam.set_count}` : ''}
+                      </span>
                     )}
                     <span className={`exam-sel-weight ${exam.color}`}>
                       LET {exam.weight}

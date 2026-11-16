@@ -52,7 +52,8 @@ const SETTING_ROWS = [
   { key: 'allow_review',      label: 'Allow Review',      hint: 'Show answer explanations on the results page' },
 ];
 
-// Bawat category ay may Set 1, 2, 3. Ang backend ang nag-a-assign ng isang set bawat student.
+// Bawat category ay may Set 1, 2, 3. Sunod-sunod itong tinetake ng student:
+// Set 1 → Set 2 → Set 3 (bago mag-unlock ang susunod na category).
 const SETS = [1, 2, 3];
 
 function mapExamFromApi(e) {
@@ -692,7 +693,7 @@ export default function ExamBuilderPage() {
 
                   <div className="eb-publish">
                     <p>
-                      <strong>Publish</strong> makes this exam available to students assigned to {form.category} Set {form.set_number}.
+                      <strong>Publish</strong> makes this exam available to students taking {form.category} Set {form.set_number}.
                       {' '}<strong>Save as Draft</strong> keeps it hidden until you publish it.
                     </p>
                   </div>

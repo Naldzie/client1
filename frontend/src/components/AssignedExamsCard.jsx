@@ -1,5 +1,6 @@
 // frontend/src/components/AssignedExamsCard.jsx
-// Student dashboard: ang naka-assign na set bawat category, status, at sunod-sunod na pag-unlock.
+// Student dashboard: ang kasalukuyang set bawat category, status, at sunod-sunod na pag-unlock
+// (Set 1 → Set 2 → Set 3, tapos GenEd → ProfEd → Major).
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle, ChevronRight, Clock, Lock, PlayCircle, Hourglass } from 'lucide-react';
@@ -37,7 +38,7 @@ export default function AssignedExamsCard() {
       <div className="user-card-header">
         <div>
           <h3>My Assigned Exams</h3>
-          <p>One set per category · finish GenEd to unlock ProfEd, then ProfEd to unlock Major</p>
+          <p>Sets are taken in order (Set 1 → Set 2 → Set 3) · finish all GenEd sets to unlock ProfEd, then ProfEd to unlock Major</p>
         </div>
       </div>
 
@@ -56,7 +57,11 @@ export default function AssignedExamsCard() {
                   <div className="u-assigned-main">
                     <div className="u-assigned-tags">
                       <span className={CATEGORY_BADGE[entry.category] || 'u-badge u-badge-neutral'}>{entry.category}</span>
-                      {entry.set_number && <span className="u-badge u-badge-neutral">Set {entry.set_number}</span>}
+                      {entry.set_number && (
+                        <span className="u-badge u-badge-neutral">
+                          Set {entry.set_number}{entry.set_count > 1 ? ` of ${entry.set_count}` : ''}
+                        </span>
+                      )}
                     </div>
                     <div className="u-assigned-title">
                       {entry.exam ? entry.exam.title : entry.label}

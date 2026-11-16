@@ -66,6 +66,7 @@ class StudentExamPlanView(APIView):
                 'category': entry['category'],
                 'label': entry['label'],
                 'set_number': entry['set_number'],
+                'set_count': entry['set_count'],
                 'completed': entry['completed'],
                 'in_progress': entry['in_progress'],
                 'locked': entry['locked'],

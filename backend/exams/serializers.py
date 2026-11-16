@@ -186,6 +186,8 @@ class ExamSerializer(serializers.ModelSerializer):
     # Student lang (galing sa ExamListCreateView): naka-lock hangga't hindi tapos ang naunang category
     sequence_locked = serializers.SerializerMethodField()
     sequence_reason = serializers.SerializerMethodField()
+    # Ilang set ang mayroon ang kategorya nito (para sa "Set 1 of 3" display)
+    set_count = serializers.SerializerMethodField()
 
     # Ang talagang gagamiting Exam Settings (per-exam o global kapag walang naka-set)
     settings = serializers.SerializerMethodField()
@@ -205,6 +207,10 @@ class ExamSerializer(serializers.ModelSerializer):
     def get_sequence_reason(self, obj):
         entry = self._plan_entry(obj)
         return entry['locked_reason'] if entry else ''
+
+    def get_set_count(self, obj):
+        entry = self._plan_entry(obj)
+        return entry['set_count'] if entry else 1
 
     def get_attempt_in_progress(self, obj):
         # Student lang: may naka-save (save & resume) na hindi pa tapos na attempt
@@ -237,6 +243,7 @@ class ExamSerializer(serializers.ModelSerializer):
             'duration_minutes', 'passing_score', 'is_active',
             'questions', 'question_ids', 'major', 'department', 'created_at', 'attempts_used',
             'attempt_in_progress', 'createdBy', 'sequence_locked', 'sequence_reason',
+            'set_count',
             'shuffle_questions', 'shuffle_options', 'show_results', 'allow_review', 'settings',
         ]
 
