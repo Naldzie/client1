@@ -46,6 +46,27 @@ def submit_attempt(student, exam):
     )
 
 
+class InstructorDashboardStatsTests(TestCase):
+    """Dashboard ng instructor: wala nang 'Avg. Class Score' na tile."""
+
+    def setUp(self):
+        self.instructor = User.objects.create_user(
+            email='dashinstructor@example.com', name='Instructor', password='pass12345',
+            role='instructor', department='CIT', major='Computer Programming',
+        )
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.instructor)
+
+    def test_avg_class_score_removed_from_dashboard(self):
+        response = self.client.get('/api/instructor/dashboard')
+        self.assertEqual(response.status_code, 200)
+        labels = [s['label'] for s in response.json()['stats']]
+        self.assertNotIn('Avg. Class Score', labels)
+        self.assertEqual(
+            labels, ['Questions in Bank', 'Active Exams', 'Students Monitored'],
+        )
+
+
 class StudentPortalTestCase(TestCase):
     """Karaniwang setup: isang instructor, isang bagong student (walang attempt)."""
 

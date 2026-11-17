@@ -1,6 +1,5 @@
 # backend/exams/views.py
 from django.db import transaction
-from django.db.models import Avg
 from rest_framework import generics, permissions, status
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
@@ -295,7 +294,6 @@ class InstructorDashboardView(generics.GenericAPIView):
         # pareho ng scope ng Student Monitoring page
         attempts = apply_monitor_scope(attempts, request.user)
         students_monitored = attempts.values('user').distinct().count()
-        avg_score = attempts.aggregate(avg=Avg('percentage'))['avg'] or 0
 
         stats = [
             {'label': 'Questions in Bank', 'value': str(questions_count),
@@ -304,8 +302,7 @@ class InstructorDashboardView(generics.GenericAPIView):
              'sub': f'{exams.count()} created total', 'icon': 'ClipboardList', 'color': 'purple'},
             {'label': 'Students Monitored', 'value': str(students_monitored),
              'sub': 'Across all your exams', 'icon': 'Users', 'color': 'green'},
-            {'label': 'Avg. Class Score', 'value': f'{round(avg_score)}%',
-             'sub': 'All submissions', 'icon': 'TrendingUp', 'color': 'amber'},
+            # "Avg. Class Score" tinanggal — hindi na ipinapakita sa anumang dashboard.
         ]
 
         recent_exams = [
