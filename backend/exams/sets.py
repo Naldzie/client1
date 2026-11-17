@@ -2,12 +2,13 @@
 """
 Pag-take ng exam sets para sa students.
 
-- Bawat category (GenEd, ProfEd, Major) ay may hanggang 3 set, at sunod-sunod
-  ang set sa loob ng category: dapat ma-submit muna ang Set 1 bago ma-unlock ang
-  Set 2, at ang Set 2 bago ang Set 3. Ang backend ang pumipili ng kasalukuyang
-  set bawat student (ang pinakamababang set na hindi pa niya na-submit).
-- Malaya ang pagpili ng category: puwedeng unahin ng student ang GenEd, ProfEd,
-  o Major — walang category ang naka-lock sa iba.
+- Bawat category (GenEd, ProfEd, Major) ay may hanggang 3 set. Malaya ang
+  pagpili ng category (walang category-to-category lock), pero ANTAS-ANTAS ang
+  unlock ng set: kailangan munang matapos ang Set 1 ng LAHAT ng category na may
+  naka-publish na Set 1 bago mag-unlock ang Set 2 kahit alin — at ang Set 2 ng
+  lahat bago mag-unlock ang Set 3, atbp.
+- Ang backend ang pumipili ng kasalukuyang set bawat category (ang pinakamababang
+  set na hindi pa niya na-submit) at siya ring naglalagay ng `locked`/`locked_reason`.
 """
 from rest_framework.exceptions import PermissionDenied
 
@@ -46,6 +47,31 @@ def _set_progress(user):
     return submitted_pairs, in_progress_exam_ids, submitted_categories
 
 
+def _level_gate(pool, submitted_pairs, set_number):
+    """Set N (N ≥ 2): naka-unlock lang kapag na-submit na ang Set (N - 1) ng
+    LAHAT ng category na may naka-publish na Set (N - 1) — kasama ang sarili niya.
+
+    Ibinabalik ang listahan ng mga "Category Set N-1" na kulang pa (para sa
+    locked_reason). Kung walang kulang — o kung walang Set (N - 1) na naka-publish
+    kahit saan — naka-unlock ito (walang patayang deadlock).
+
+    Ang required ay hinuhulaan mula sa KASALUKUYANG pool, kaya kung na-delete
+    ang isang Set 1 exam ay hindi na ito humaharang.
+    """
+    if set_number <= 1:
+        return []
+    prev = set_number - 1
+    required = {(c, prev) for (c, s) in {(e.category, e.set_number) for e in pool} if s == prev}
+    # Ganto kaikli ang label: "GenEd Set 1, ProfEd Set 1" (ang maikling code ng
+    # category — iyon din ang nakikita sa badge ng student portal), nakaayos
+    # ayon sa CATEGORY_ORDER.
+    order = {c: i for i, c in enumerate(CATEGORY_ORDER)}
+    missing = sorted(
+        required - set(submitted_pairs), key=lambda p: (order.get(p[0], len(order)), p[1])
+    )
+    return [f'{c} Set {prev}' for c, _s in missing]
+
+
 def student_exam_plan(user):
     """
     Ibinabalik ang isang entry bawat category:
@@ -55,9 +81,8 @@ def student_exam_plan(user):
     na-submit (kung may naka-save na attempt, iyon muna). Kung tapos na ang lahat
     ng set, ang huling set ang ipinapakita (para sa display/history).
 
-    Walang category-to-category lock (GenEd/ProfEd/Major) — pumipili ang student
-    kung anong category ang unahin. Ang `locked` ay laging False na ngayon; ang
-    set order (Set 1 → Set 2 → Set 3) ay hinahawakan ng `ensure_student_can_take`.
+    `locked` = True kapag ang kasalukuyang set ay Set ≥ 2 at may kulang pa na
+    Set (N - 1) sa ibang category (tingnan ang `_level_gate`).
     """
     pool = list(_student_exam_pool(user))
     submitted_pairs, in_progress_exam_ids, submitted_categories = _set_progress(user)
@@ -84,6 +109,14 @@ def student_exam_plan(user):
 
         set_number = exam.set_number if exam is not None else None
         completed = not remaining and (bool(available_sets) or category in submitted_categories)
+        in_progress = bool(exam and exam.id in in_progress_exam_ids)
+
+        # Antas-antas na unlock: Set 1 ng lahat muna bago ang Set 2, atbp.
+        # (Ang naka-save nang in-progress ay puwede pa ring maipagpatuloy.)
+        missing = (
+            [] if exam is None or completed or in_progress
+            else _level_gate(pool, submitted_pairs, exam.set_number)
+        )
 
         entry = {
             'category': category,
@@ -92,9 +125,12 @@ def student_exam_plan(user):
             'set_count': len(available_sets),
             'exam': exam,
             'completed': completed,
-            'in_progress': bool(exam and exam.id in in_progress_exam_ids),
-            'locked': False,
-            'locked_reason': '',
+            'in_progress': in_progress,
+            'locked': bool(missing),
+            'locked_reason': (
+                f'Finish {", ".join(missing)} first to unlock Set {exam.set_number}.'
+                if missing else ''
+            ),
         }
         plan.append(entry)
     return plan
@@ -105,8 +141,9 @@ def plan_by_exam_id(plan):
 
 
 def ensure_student_can_take(user, exam):
-    """Student lang: dapat ang kasalukuyang set ng category niya (Set 1 → Set 2 →
-    Set 3). Malaya ang pagpili ng category — walang category-to-category lock."""
+    """Student lang: dapat ang kasalukuyang set ng category niya, at dapat
+    na-unlock na ito — Set 1 ng LAHAT ng category muna bago ang Set 2, atbp.
+    (tingnan ang `_level_gate`). Malaya ang pagpili ng category."""
     if getattr(user, 'role', None) != 'user':
         return None
     plan = student_exam_plan(user)

@@ -52,8 +52,9 @@ const SETTING_ROWS = [
   { key: 'allow_review',      label: 'Allow Review',      hint: 'Show answer explanations on the results page' },
 ];
 
-// Bawat category ay may Set 1, 2, 3. Sunod-sunod itong tinetake ng student sa
-// loob ng category: Set 1 → Set 2 → Set 3 (malaya ang pagpili ng category).
+// Bawat category ay may Set 1, 2, 3. Antas-antas ang unlock: kailangan munang
+// matapos ang Set 1 ng LAHAT ng category bago mag-unlock ang Set 2 (at ang
+// Set 2 ng lahat bago ang Set 3). Malaya ang pagpili ng category.
 const SETS = [1, 2, 3];
 
 function mapExamFromApi(e) {

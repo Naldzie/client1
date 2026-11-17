@@ -127,8 +127,8 @@ export default function ExamSelectionPage() {
       return;
     }
 
-    // Walang category-to-category lock — puwedeng unahin ang GenEd, ProfEd, o Major
-    // (ang set order lang sa loob ng category ang may check, sa backend)
+    // Malaya ang pagpili ng category — ang gate ng set (Set 1 ng lahat muna
+    // bago ang Set 2, atbp.) ang hinihawakan ng backend (sequence_locked)
     if (matchingExam.sequence_locked && !matchingExam.attempt_in_progress) {
       showAlert(matchingExam.sequence_reason || 'This exam is not available right now.', 'info');
       return;
@@ -180,8 +180,9 @@ export default function ExamSelectionPage() {
               <li>Timer auto-starts when you begin. Alerts at 30, 10, and 5 minutes. Exam auto-submits when time runs out.</li>
               <li>Questions are randomized.</li>
               <li>
-                Each category has up to 3 sets, taken in order — Set 1 first, then Set 2, then Set 3.
-                You can start any category first — GenEd, ProfEd, or your Major — in any order.
+                Each category has up to 3 sets. Set 2 of any category unlocks only after Set 1 of
+                ALL categories is finished (same for Set 3). You can start GenEd, ProfEd, or your
+                Major in any order.
               </li>
               <li>
                 You can Save &amp; Exit and continue later — answered questions won&apos;t be shown again,

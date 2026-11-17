@@ -183,8 +183,8 @@ class ExamSerializer(serializers.ModelSerializer):
     attempts_used = serializers.SerializerMethodField()
     attempt_in_progress = serializers.SerializerMethodField()
     createdBy = serializers.SerializerMethodField()
-    # Student lang (galing sa ExamListCreateView). Laging False na ngayon —
-    # walang category-to-category lock; ang set order lang ang may check.
+    # Student lang (galing sa ExamListCreateView): naka-lock kapag hindi pa tapos
+    # ang mas naunang set ng LAHAT ng category (Set 1 ng lahat bago ang Set 2, atbp.)
     sequence_locked = serializers.SerializerMethodField()
     sequence_reason = serializers.SerializerMethodField()
     # Ilang set ang mayroon ang kategorya nito (para sa "Set 1 of 3" display)

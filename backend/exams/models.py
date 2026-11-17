@@ -18,7 +18,9 @@ SET_CHOICES = ((1, 'Set 1'), (2, 'Set 2'), (3, 'Set 3'))
 SET_NUMBERS = [n for n, _label in SET_CHOICES]
 MAX_QUESTIONS_PER_SET = 180
 
-# Pagkakasunod ng categories para sa student: dapat tapos ang nauna bago ma-unlock ang susunod.
+# Pagkakasunod ng categories sa plan/display. Hindi ito lock: malaya ang pagpili
+# ng category, pero ang set ang may gate — Set 1 ng lahat ng category bago ang
+# Set 2 (tingnan ang exams/sets.py).
 CATEGORY_ORDER = ['GenEd', 'ProfEd', 'Major']
 
 
