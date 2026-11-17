@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 from accounts.activity import log_activity
 from accounts.permissions import (
     IsSuperAdmin, IsInstructor, CanConfigureExams, CanTakeExams,
-    apply_dept_scope, apply_major_scope,
+    apply_dept_scope, apply_major_scope, apply_monitor_scope,
 )
 from .models import (
     Choice, Exam, ExamAttempt, ExamConfig, Question, count_attempts, in_progress_attempt,
@@ -290,9 +290,9 @@ class InstructorDashboardView(generics.GenericAPIView):
 
         categories = list(exams.values_list('category', flat=True).distinct())
         attempts = ExamAttempt.objects.filter(category__in=categories)
-        # Sariling department lang ang mga student na minomonitor
-        if request.user.department:
-            attempts = attempts.filter(user__department=request.user.department)
+        # Students na kapareho ng major ng instructor (kung wala, department lang) —
+        # pareho ng scope ng Student Monitoring page
+        attempts = apply_monitor_scope(attempts, request.user)
         students_monitored = attempts.values('user').distinct().count()
         avg_score = attempts.aggregate(avg=Avg('percentage'))['avg'] or 0
 

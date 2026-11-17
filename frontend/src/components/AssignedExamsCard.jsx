@@ -1,6 +1,7 @@
 // frontend/src/components/AssignedExamsCard.jsx
-// Student dashboard: ang kasalukuyang set bawat category, status, at sunod-sunod na pag-unlock
-// (Set 1 → Set 2 → Set 3, tapos GenEd → ProfEd → Major).
+// Student dashboard: ang kasalukuyang set bawat category at status.
+// Sunod-sunod lang ang set sa loob ng category (Set 1 → Set 2 → Set 3) —
+// malaya ang pagpili ng category (GenEd / ProfEd / Major).
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle, ChevronRight, Clock, Lock, PlayCircle, Hourglass } from 'lucide-react';
@@ -38,7 +39,7 @@ export default function AssignedExamsCard() {
       <div className="user-card-header">
         <div>
           <h3>My Assigned Exams</h3>
-          <p>Sets are taken in order (Set 1 → Set 2 → Set 3) · finish all GenEd sets to unlock ProfEd, then ProfEd to unlock Major</p>
+          <p>Sets are taken in order within a category (Set 1 → Set 2 → Set 3) · you can start GenEd, ProfEd, or Major in any order</p>
         </div>
       </div>
 

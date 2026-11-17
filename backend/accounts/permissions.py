@@ -71,6 +71,17 @@ def apply_major_scope(qs, user):
     return qs.filter(q)
 
 
+def apply_monitor_scope(qs, user):
+    """Students na minomonitor ng instructor/admin: kapareho ng major niya
+    (kapag may major siya), kung wala — sa department niya lang.
+    Para sa querysets na may `user` na FK (hal. ExamAttempt)."""
+    if getattr(user, 'major', None):
+        return qs.filter(user__major=user.major)
+    if user.department:
+        return qs.filter(user__department=user.department)
+    return qs
+
+
 def effective_permissions(user):
     """
     Final na permission set ng user:

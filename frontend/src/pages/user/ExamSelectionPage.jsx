@@ -127,9 +127,10 @@ export default function ExamSelectionPage() {
       return;
     }
 
-    // Sunod-sunod: GenEd → ProfEd → Major (hinahawakan din ng backend)
+    // Walang category-to-category lock — puwedeng unahin ang GenEd, ProfEd, o Major
+    // (ang set order lang sa loob ng category ang may check, sa backend)
     if (matchingExam.sequence_locked && !matchingExam.attempt_in_progress) {
-      showAlert(matchingExam.sequence_reason || 'Complete the previous category first.', 'info');
+      showAlert(matchingExam.sequence_reason || 'This exam is not available right now.', 'info');
       return;
     }
 
@@ -180,7 +181,7 @@ export default function ExamSelectionPage() {
               <li>Questions are randomized.</li>
               <li>
                 Each category has up to 3 sets, taken in order — Set 1 first, then Set 2, then Set 3.
-                Finish all GenEd sets to unlock ProfEd, then all ProfEd sets to unlock your Major.
+                You can start any category first — GenEd, ProfEd, or your Major — in any order.
               </li>
               <li>
                 You can Save &amp; Exit and continue later — answered questions won&apos;t be shown again,

@@ -52,8 +52,8 @@ const SETTING_ROWS = [
   { key: 'allow_review',      label: 'Allow Review',      hint: 'Show answer explanations on the results page' },
 ];
 
-// Bawat category ay may Set 1, 2, 3. Sunod-sunod itong tinetake ng student:
-// Set 1 → Set 2 → Set 3 (bago mag-unlock ang susunod na category).
+// Bawat category ay may Set 1, 2, 3. Sunod-sunod itong tinetake ng student sa
+// loob ng category: Set 1 → Set 2 → Set 3 (malaya ang pagpili ng category).
 const SETS = [1, 2, 3];
 
 function mapExamFromApi(e) {

@@ -1,13 +1,13 @@
 # backend/exams/sets.py
 """
-Sunod-sunod na pag-take ng exam sets para sa students.
+Pag-take ng exam sets para sa students.
 
-- Bawat category (GenEd → ProfEd → Major) ay may hanggang 3 set, at sunod-sunod
-  itong tinetake: dapat ma-submit muna ang Set 1 bago ma-unlock ang Set 2, at ang
-  Set 2 bago ang Set 3. Ang backend ang pumipili ng kasalukuyang set bawat student
-  (ang pinakamababang set na hindi pa niya na-submit) — hindi na random.
-- Naka-lock ang isang category hangga't hindi pa natapos ang lahat ng set ng
-  naunang category (kung may available na exam sa naunang category).
+- Bawat category (GenEd, ProfEd, Major) ay may hanggang 3 set, at sunod-sunod
+  ang set sa loob ng category: dapat ma-submit muna ang Set 1 bago ma-unlock ang
+  Set 2, at ang Set 2 bago ang Set 3. Ang backend ang pumipili ng kasalukuyang
+  set bawat student (ang pinakamababang set na hindi pa niya na-submit).
+- Malaya ang pagpili ng category: puwedeng unahin ng student ang GenEd, ProfEd,
+  o Major — walang category ang naka-lock sa iba.
 """
 from rest_framework.exceptions import PermissionDenied
 
@@ -48,18 +48,21 @@ def _set_progress(user):
 
 def student_exam_plan(user):
     """
-    Ibinabalik ang isang entry bawat category, sunod-sunod:
+    Ibinabalik ang isang entry bawat category:
       {category, label, set_number, set_count, exam, completed, in_progress,
        locked, locked_reason}
     `exam` = ang exam ng kasalukuyang set — ang pinakamababang set na hindi pa
     na-submit (kung may naka-save na attempt, iyon muna). Kung tapos na ang lahat
     ng set, ang huling set ang ipinapakita (para sa display/history).
+
+    Walang category-to-category lock (GenEd/ProfEd/Major) — pumipili ang student
+    kung anong category ang unahin. Ang `locked` ay laging False na ngayon; ang
+    set order (Set 1 → Set 2 → Set 3) ay hinahawakan ng `ensure_student_can_take`.
     """
     pool = list(_student_exam_pool(user))
     submitted_pairs, in_progress_exam_ids, submitted_categories = _set_progress(user)
 
     plan = []
-    blocker = None  # unang category na may exam pero hindi pa tapos lahat ng set
     for category in CATEGORY_ORDER:
         exams = [e for e in pool if e.category == category]
         # Pinakabagong exam bawat set (naka-order na ang pool sa -created_at)
@@ -93,13 +96,7 @@ def student_exam_plan(user):
             'locked': False,
             'locked_reason': '',
         }
-        if blocker and not completed:
-            entry['locked'] = True
-            entry['locked_reason'] = f'Complete your {blocker} exam first to unlock this category.'
         plan.append(entry)
-
-        if exam is not None and not completed and blocker is None:
-            blocker = category
     return plan
 
 
@@ -108,7 +105,8 @@ def plan_by_exam_id(plan):
 
 
 def ensure_student_can_take(user, exam):
-    """Student lang: ang exam ay dapat ang kasalukuyang (naka-unlock na) set niya."""
+    """Student lang: dapat ang kasalukuyang set ng category niya (Set 1 → Set 2 →
+    Set 3). Malaya ang pagpili ng category — walang category-to-category lock."""
     if getattr(user, 'role', None) != 'user':
         return None
     plan = student_exam_plan(user)

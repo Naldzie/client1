@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from accounts.permissions import (
     IsAdmin, IsInstructor, CanViewReports, CanViewDashboard,
-    admin_department, manageable_users,
+    admin_department, apply_monitor_scope, manageable_users,
 )
 from accounts.views import photo_url
 from exams.models import Exam, ExamAttempt
@@ -155,7 +155,8 @@ class AdminReportsView(APIView):
 
 class StudentMonitorView(APIView):
     """Per-student scores/attempts + class-wide weak areas — powers StudentMonitorPage.
-    Sariling department lang ng instructor ang makikitang students."""
+    Students lang na kapareho ng major ng instructor (kung walang major ang
+    instructor, sa department niya lang)."""
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsInstructor, CanViewReports]
 
@@ -167,8 +168,7 @@ class StudentMonitorView(APIView):
             ExamAttempt.objects.filter(category__in=instructor_categories)
             if instructor_categories else ExamAttempt.objects.all()
         )
-        if request.user.department:
-            attempts = attempts.filter(user__department=request.user.department)
+        attempts = apply_monitor_scope(attempts, request.user)
 
         student_ids = attempts.values_list('user', flat=True).distinct()
         students = []
