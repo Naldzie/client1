@@ -1,7 +1,7 @@
 // 📁 frontend/src/pages/user/ResultsPage.jsx
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { CheckCircle, XCircle, RotateCcw, Home, Clock, TrendingDown, BookOpen, Download } from 'lucide-react';
+import { CheckCircle, XCircle, Home, Clock, TrendingDown, BookOpen, Download } from 'lucide-react';
 import useAuthStore from '../../auth/useAuthStore';
 import { createReport, loadLogo, statBoxes, banner, section, table, note, finish, toneFor, longDate, C } from '../../utils/pdfReport';
 import { examApi } from '../../api/examApi';
@@ -203,9 +203,6 @@ export default function ResultsPage() {
           <button className="exam-btn exam-btn-secondary" style={{ fontSize: 12, padding: '6px 14px' }} onClick={handleExportPDF}>
             <Download size={13} /> Export as PDF
           </button>
-          <button className="exam-btn exam-btn-secondary" style={{ fontSize: 12, padding: '6px 14px' }} onClick={() => navigate('/dashboard/selection')}>
-            <RotateCcw size={13} /> Retake
-          </button>
           <button className="exam-btn exam-btn-primary" style={{ fontSize: 12, padding: '6px 14px' }} onClick={() => navigate('/dashboard')}>
             <Home size={13} /> Dashboard
           </button>
@@ -379,11 +376,8 @@ export default function ResultsPage() {
               </div>
             )}
 
-            {/* Action Buttons */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <button className="exam-btn exam-btn-primary" style={{ justifyContent: 'center', padding: 12 }} onClick={() => navigate('/dashboard/selection')}>
-                <RotateCcw size={15} /> Retake Exam
-              </button>
+            {/* Action Buttons — walang Retake: hindi puwedeng ulitin ang isang set */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
               <button className="exam-btn exam-btn-secondary" style={{ justifyContent: 'center', padding: 12 }} onClick={() => navigate('/dashboard/review')}>
                 <BookOpen size={15} /> Review Modules
               </button>
@@ -398,7 +392,7 @@ export default function ResultsPage() {
                 <p style={{ fontSize: 13, color: 'var(--user-text-sub)', margin: 0, lineHeight: 1.6 }}>
                   {passed
                     ? `You passed with ${percentage}%! Review the items you missed and aim for 85%+ on the real LET.`
-                    : `Focus on the items you missed. Use the Review Modules to strengthen weak areas, then retake the exam.`}
+                    : `Focus on the items you missed. Use the Review Modules to strengthen weak areas before your next set.`}
                 </p>
               </div>
             </div>
