@@ -137,6 +137,15 @@ class StudentSetOrderTests(StudentPortalTestCase):
         )
         self.assertEqual(response.status_code, 200)
 
+    # ── GWA note: saan galing ang score ──────────────────────────────────────
+    def test_attempt_history_includes_set_number(self):
+        submit_attempt(self.student, self.gened1)
+        submit_attempt(self.student, self.profed1)
+
+        data = self.get('/api/exams/history').json()
+        self.assertEqual({(a['category'], a['set_number']) for a in data},
+                         {('GenEd', 1), ('ProfEd', 1)})
+
     # ── Set 2 needs every published Set 1 ────────────────────────────────────
     def test_set_2_unlocks_only_after_all_set_1_submitted(self):
         submit_attempt(self.student, self.gened1)

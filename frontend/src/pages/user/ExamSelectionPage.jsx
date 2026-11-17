@@ -6,7 +6,7 @@ import { examApi } from '../../api/examApi';
 import authApi from '../../api/authApi';
 import useAuthStore from '../../auth/useAuthStore';
 import useExamHistory from '../../hooks/useExamHistory';
-import { GWA_WEIGHTS, PASSING_GWA, computeGwa, points, fmt } from '../../utils/gwa';
+import { GWA_WEIGHTS, PASSING_GWA, LET_CATEGORIES, computeGwa, points, fmt } from '../../utils/gwa';
 import { majorsFor } from '../../utils/majors';
 import apiError from '../../utils/apiError';
 import { showAlert } from '../../utils/alerts';
@@ -65,6 +65,15 @@ export default function ExamSelectionPage() {
   const [savingMajor, setSavingMajor] = useState(false);
 
   const gwa = computeGwa(history || []);
+  // Set na pinagkunan ng score bawat category (pinakahuling attempt) — para
+  // malaman kung Set 1, Set 2 o Set 3 ang nasa Overall GWA.
+  const gwaSources = LET_CATEGORIES
+    .map((c) => {
+      const attempt = gwa.latestByCategory?.[c];
+      if (!attempt) return null;
+      return attempt.setNumber ? `${c} Set ${attempt.setNumber}` : c;
+    })
+    .filter(Boolean);
   const myMajors = majorsFor(user?.department);
   const TIME_KEYS = { GenEd: 'genEd', ProfEd: 'profEd', Major: 'major' };
   // Ang global time limit ng admin (Exam Config) ang masusunod; kung wala, ang duration ng exam
@@ -234,6 +243,11 @@ export default function ExamSelectionPage() {
               <div className="u-gwa-sub">
                 GenEd 20% + ProfEd 40% + Major 40% · passing {PASSING_GWA}%
               </div>
+              {gwaSources.length > 0 && (
+                <div className="u-gwa-source">
+                  Score from your latest attempt — {gwaSources.join(' · ')}
+                </div>
+              )}
             </div>
             {gwa.complete ? (
               <div className={`u-gwa-value ${gwa.passed ? 'pass' : 'fail'}`}>

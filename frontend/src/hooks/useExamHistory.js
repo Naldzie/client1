@@ -4,8 +4,8 @@ import { examApi } from '../api/examApi';
 /**
  * Attempt shape (mapped from backend ExamAttempt):
  * {
- *   id, examType, label, short, score, total, percentage, passed,
- *   timeTaken, autoSubmit, date (ISOString),
+ *   id, examType, label, short, setNumber (1/2/3 | null), score, total,
+ *   percentage, passed, timeTaken, autoSubmit, date (ISOString),
  *   subjectBreakdown: { [subject]: { correct, total } }
  * }
  */
@@ -15,6 +15,8 @@ function mapAttemptFromApi(a) {
     examType: a.exam_type,
     label: a.label,
     short: a.category, // GenEd / ProfEd / Major
+    // Set ng exam na pinagkunan ng score (1/2/3; null kung na-delete na ang exam)
+    setNumber: a.set_number ?? null,
     score: a.score,
     total: a.total,
     percentage: a.percentage,

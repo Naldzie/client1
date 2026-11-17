@@ -147,6 +147,8 @@
 
 .u-gwa-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .u-gwa-sub { font-size: 12.5px; color: var(--user-text-sub); margin-top: 2px; }
+/* Saan galing ang score ng Overall GWA: ang set (Set 1/2/3) ng latest attempt bawat category */
+.u-gwa-source { font-size: 11.5px; color: var(--user-text-muted); margin-top: 6px; }
 .u-gwa-value { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .u-gwa-value.pass { color: var(--user-accent); }
 .u-gwa-value.fail { color: var(--user-danger); }

@@ -105,7 +105,8 @@ class ExamAttemptListCreateView(generics.ListCreateAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        return ExamAttempt.objects.filter(user=self.request.user)
+        # select_related: kasama ang set_number ng exam sa bawat attempt (GWA note)
+        return ExamAttempt.objects.filter(user=self.request.user).select_related('exam')
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -248,7 +249,7 @@ class ExamAttemptDetailView(generics.RetrieveAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        return ExamAttempt.objects.filter(user=self.request.user)
+        return ExamAttempt.objects.filter(user=self.request.user).select_related('exam')
 
 
 class ExamConfigView(generics.RetrieveUpdateAPIView):

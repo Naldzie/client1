@@ -287,6 +287,14 @@ class ExamAttemptSerializer(serializers.ModelSerializer):
     # explanations, at ang resulta agad pagkatapos mag-submit.
     allow_review = serializers.SerializerMethodField()
     show_results = serializers.SerializerMethodField()
+    # Set (1/2/3) ng exam na pinagkunan ng attempt — para maipakita sa student
+    # (hal. sa Overall GWA) kung Set 1, Set 2 o Set 3 ang base ng score.
+    # None kapag na-delete na ang exam o lumang attempt na walang exam.
+    set_number = serializers.SerializerMethodField()
+
+    def get_set_number(self, obj):
+        exam = obj.exam if obj.exam_id else None
+        return exam.set_number if exam is not None else None
 
     def _settings(self, obj):
         cache = self.context.setdefault('_attempt_settings', {})
@@ -307,7 +315,7 @@ class ExamAttemptSerializer(serializers.ModelSerializer):
     class Meta:
         model = ExamAttempt
         fields = [
-            'id', 'user', 'exam', 'exam_type', 'category', 'label',
+            'id', 'user', 'exam', 'exam_type', 'category', 'set_number', 'label',
             'score', 'total', 'percentage', 'passed',
             'time_taken_seconds', 'auto_submit', 'subject_breakdown', 'detail', 'created_at',
             'allow_review', 'show_results',
