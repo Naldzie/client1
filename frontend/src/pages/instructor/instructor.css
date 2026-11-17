@@ -260,6 +260,13 @@
   gap: 16px;
   margin-bottom: 24px;
 }
+/* Instructor Dashboard: 3 stat tiles na lang (tinanggal ang Avg. Class Score) —
+   nasa 3 columns para walang bakanteng slot sa dulo. Mas mataas ang specificity
+   kaysa sa generic `.inst-stats-grid` kaya mananalo ito kahit nasa media query. */
+.inst-stats-grid.three { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 640px) {
+  .inst-stats-grid.three { grid-template-columns: 1fr; }
+}
 
 .inst-stat-card {
   background: var(--inst-surface);

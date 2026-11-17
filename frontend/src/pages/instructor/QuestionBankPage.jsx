@@ -491,7 +491,7 @@ export default function QuestionBankPage() {
   };
 
   if (loading) {
-    return <PageLoader area="inst" title="Question Bank" label="Loading question bank…" stats={3} rows={6} />;
+    return <PageLoader area="inst" title="Question Bank" label="Loading question bank…" stats={4} rows={6} />;
   }
 
   return (

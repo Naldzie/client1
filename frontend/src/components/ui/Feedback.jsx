@@ -62,7 +62,7 @@ export function PageLoader({ area = 'user', title = '', label = 'Loading…', st
       <div className={cls.content} role="status" aria-live="polite" aria-busy="true">
         <span className="ui-sr-only">{label}</span>
         {stats > 0 && (
-          <div className="ui-skel-stats" aria-hidden="true">
+          <div className={stats === 3 ? 'ui-skel-stats three' : 'ui-skel-stats'} aria-hidden="true">
             {Array.from({ length: stats }, (_, i) => (
               <div className="ui-skel-card" key={i}>
                 <div className="ui-skel-head">

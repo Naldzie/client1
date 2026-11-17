@@ -582,6 +582,8 @@
   gap: 16px;
   margin-bottom: 24px;
 }
+/* 3 skeleton cards (instructor dashboard) — pumuno ng row habang naglo-load */
+.ui-skel-stats.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ui-skel-card {
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
@@ -782,6 +784,9 @@
   .stats-grid,
   .user-stats-grid,
   .ui-skel-stats { gap: 12px; margin-bottom: 16px; }
+  /* 3-tile grids (instructor dashboard) — pareho ng totoong content: 1 column */
+  .inst-stats-grid.three,
+  .ui-skel-stats.three { grid-template-columns: 1fr; }
   .inst-two-col,
   .two-col { gap: 16px; }
 

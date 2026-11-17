@@ -46,7 +46,7 @@ export default function InstructorDashboard() {
   }, []);
 
   if (fetching) {
-    return <PageLoader area="inst" title="Dashboard" label="Loading dashboard…" stats={4} />;
+    return <PageLoader area="inst" title="Dashboard" label="Loading dashboard…" stats={3} />;
   }
 
   return (
@@ -65,8 +65,8 @@ export default function InstructorDashboard() {
       </div>
 
       <div className="inst-content">
-        {/* Stats */}
-        <div className="inst-stats-grid">
+        {/* Stats — 3 tiles lang (tinanggal ang Avg. Class Score) */}
+        <div className="inst-stats-grid three">
           {stats.map(({ label, value, sub, icon, color }) => {
             const Icon = ICON_MAP[icon];
             return (
