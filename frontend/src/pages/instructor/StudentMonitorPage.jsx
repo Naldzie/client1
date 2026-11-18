@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Users, Search, TrendingDown, ChevronDown, ChevronUp } from 'lucide-react';
+import { Users, Search, TrendingDown, ChevronDown, ChevronUp, X, ClipboardList } from 'lucide-react';
 import { reportApi } from '../../api/reportApi';
 import UserAvatar from '../../components/UserAvatar';
 import { PageLoader } from '../../components/ui/Feedback';
@@ -20,7 +20,7 @@ export default function StudentMonitorPage() {
   const [weakAreas, setWeakAreas] = useState([]);
   const [fetching, setFetching] = useState(true);
   const [search,    setSearch]    = useState('');
-  const [expanded,  setExpanded]  = useState(null);
+  const [selected,  setSelected]  = useState(null);   // student na naka-open sa popup
   const [sortField, setSortField] = useState('name');
   const [sortAsc,   setSortAsc]   = useState(true);
 
@@ -44,7 +44,10 @@ export default function StudentMonitorPage() {
     else { setSortField(field); setSortAsc(true); }
   };
 
-  const filtered = students
+  // Isang row lang bawat student kahit ilang records pa ang nasa likod.
+  const uniqueStudents = [...new Map(students.map((s) => [s.id, s])).values()];
+
+  const filtered = uniqueStudents
     .filter((s) =>
       s.name.toLowerCase().includes(search.toLowerCase()) ||
       s.email.toLowerCase().includes(search.toLowerCase())
@@ -89,7 +92,7 @@ export default function StudentMonitorPage() {
               <div className="inst-card-header">
                 <div>
                   <h3>Student Scores & Attempt History</h3>
-                  <p>Click a student row to view full breakdown</p>
+                  <p>Click a student to open all of their records</p>
                 </div>
                 <Users size={16} style={{ color: 'var(--inst-text-muted)' }} />
               </div>
@@ -118,67 +121,31 @@ export default function StudentMonitorPage() {
                 </thead>
                 <tbody>
                   {filtered.map((s) => (
-                    <>
-                      <tr key={s.id} onClick={() => setExpanded(expanded === s.id ? null : s.id)} style={{ cursor: 'pointer' }}>
-                        <td>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            <UserAvatar
-                              user={s}
-                              style={{ width: 30, height: 30, borderRadius: '50%', background: 'var(--inst-accent-soft)', color: 'var(--inst-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}
-                            />
-                            <div>
-                              <div style={{ fontWeight: 600, fontSize: 13 }}>{s.name}</div>
-                              <div style={{ fontSize: 11, color: 'var(--inst-text-muted)' }}>{s.lastActive}</div>
-                            </div>
+                    <tr key={s.id} onClick={() => setSelected(s)} style={{ cursor: 'pointer' }}>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <UserAvatar
+                            user={s}
+                            style={{ width: 30, height: 30, borderRadius: '50%', background: 'var(--inst-accent-soft)', color: 'var(--inst-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}
+                          />
+                          <div>
+                            <div style={{ fontWeight: 600, fontSize: 13 }}>{s.name}</div>
+                            <div style={{ fontSize: 11, color: 'var(--inst-text-muted)' }}>{s.lastActive}</div>
+                          </div>
+                        </div>
+                      </td>
+                      {['GenEd', 'ProfEd', 'Major'].map((cat) => (
+                        <td key={cat}>
+                          <div>
+                            <span className={scoreBg(s.scores[cat])}>{s.scores[cat]}%</span>
+                            <div style={{ fontSize: 10, color: 'var(--inst-text-muted)', marginTop: 2 }}>{s.attempts[cat]} take{s.attempts[cat] !== 1 ? 's' : ''}</div>
                           </div>
                         </td>
-                        {['GenEd', 'ProfEd', 'Major'].map((cat) => (
-                          <td key={cat}>
-                            <div>
-                              <span className={scoreBg(s.scores[cat])}>{s.scores[cat]}%</span>
-                              <div style={{ fontSize: 10, color: 'var(--inst-text-muted)', marginTop: 2 }}>{s.attempts[cat]} take{s.attempts[cat] !== 1 ? 's' : ''}</div>
-                            </div>
-                          </td>
-                        ))}
-                        <td>
-                          <span className="inst-badge inst-badge-blue">{totalAttempts(s.attempts)} total</span>
-                        </td>
-                      </tr>
-
-                      {expanded === s.id && (
-                        <tr key={`${s.id}-exp`}>
-                          <td colSpan={5} style={{ background: 'var(--inst-bg)', padding: '16px 20px' }}>
-                            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--inst-text-muted)', marginBottom: 12, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                              Full Breakdown — {s.name}
-                            </div>
-
-                            {Object.entries(s.scores).map(([cat, score]) => (
-                              <div key={cat} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
-                                <span style={{ width: 60, fontSize: 12, fontWeight: 600, color: 'var(--inst-text-sub)' }}>{cat}</span>
-                                <div style={{ flex: 1, height: 8, background: 'var(--inst-border)', borderRadius: 4, overflow: 'hidden' }}>
-                                  <div style={{ height: '100%', width: `${score}%`, background: scoreColor(score), borderRadius: 4 }} />
-                                </div>
-                                <span style={{ width: 36, fontSize: 12, fontWeight: 700, color: scoreColor(score), textAlign: 'right' }}>{score}%</span>
-                                <span style={{ fontSize: 11, color: 'var(--inst-text-muted)', width: 60 }}>{s.attempts[cat]} take{s.attempts[cat] !== 1 ? 's' : ''}</span>
-                              </div>
-                            ))}
-
-                            <div style={{ marginTop: 12, padding: '10px 14px', background: 'var(--inst-surface)', borderRadius: 8, border: '1px solid var(--inst-border)', fontSize: 12 }}>
-                              <span style={{ color: 'var(--inst-text-muted)' }}>Total exam attempts: </span>
-                              <strong>{totalAttempts(s.attempts)}</strong>
-                              <span style={{ margin: '0 12px', color: 'var(--inst-border-dark)' }}>|</span>
-                              <span style={{ color: 'var(--inst-text-muted)' }}>GenEd: </span><strong>{s.attempts.GenEd}</strong>
-                              <span style={{ margin: '0 8px', color: 'var(--inst-border-dark)' }}>·</span>
-                              <span style={{ color: 'var(--inst-text-muted)' }}>ProfEd: </span><strong>{s.attempts.ProfEd}</strong>
-                              <span style={{ margin: '0 8px', color: 'var(--inst-border-dark)' }}>·</span>
-                              <span style={{ color: 'var(--inst-text-muted)' }}>Major: </span><strong>{s.attempts.Major}</strong>
-                              <span style={{ margin: '0 12px', color: 'var(--inst-border-dark)' }}>|</span>
-                              <span style={{ color: 'var(--inst-text-muted)' }}>Last active: </span><strong>{s.lastActive}</strong>
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                    </>
+                      ))}
+                      <td>
+                        <span className="inst-badge inst-badge-blue">{totalAttempts(s.attempts)} total</span>
+                      </td>
+                    </tr>
                   ))}
                 </tbody>
               </table>
@@ -186,7 +153,7 @@ export default function StudentMonitorPage() {
               )}
 
               <div className="inst-save-bar">
-                <p>Showing {filtered.length} of {students.length} students</p>
+                <p>Showing {filtered.length} of {uniqueStudents.length} students</p>
               </div>
             </div>
           </div>
@@ -233,6 +200,95 @@ export default function StudentMonitorPage() {
           </div>
         </div>
       </div>
+      {/* ── Student Records Popup ── */}
+      {selected && (
+        <div className="inst-modal-backdrop" onClick={() => setSelected(null)}>
+          <div className="inst-modal" style={{ maxWidth: 680 }} onClick={(e) => e.stopPropagation()}>
+            <div className="inst-modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                <UserAvatar
+                  user={selected}
+                  style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--inst-accent-soft)', color: 'var(--inst-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700, flexShrink: 0 }}
+                />
+                <div style={{ minWidth: 0 }}>
+                  <h3 style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{selected.name}</h3>
+                  <p style={{ fontSize: 11.5, color: 'var(--inst-text-muted)', margin: '2px 0 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {selected.email} · Last active {selected.lastActive}
+                  </p>
+                </div>
+              </div>
+              <button className="inst-btn-icon" onClick={() => setSelected(null)} title="Close"><X size={16} /></button>
+            </div>
+
+            <div className="inst-modal-body">
+              {/* Category summary */}
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--inst-text-muted)', marginBottom: 12, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                Average per category
+              </div>
+              {Object.entries(selected.scores).map(([cat, score]) => (
+                <div key={cat} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
+                  <span style={{ width: 60, fontSize: 12, fontWeight: 600, color: 'var(--inst-text-sub)' }}>{cat}</span>
+                  <div style={{ flex: 1, height: 8, background: 'var(--inst-border)', borderRadius: 4, overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: `${score}%`, background: scoreColor(score), borderRadius: 4 }} />
+                  </div>
+                  <span style={{ width: 36, fontSize: 12, fontWeight: 700, color: scoreColor(score), textAlign: 'right' }}>{score}%</span>
+                  <span style={{ fontSize: 11, color: 'var(--inst-text-muted)', width: 60 }}>{selected.attempts[cat]} take{selected.attempts[cat] !== 1 ? 's' : ''}</span>
+                </div>
+              ))}
+
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--inst-text-muted)', margin: '20px 0 10px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                Records — {selected.records?.length || 0} attempt{(selected.records?.length || 0) !== 1 ? 's' : ''}
+              </div>
+
+              {!selected.records || selected.records.length === 0 ? (
+                <p style={{ fontSize: 13, color: 'var(--inst-text-muted)', margin: 0 }}>No exam records yet.</p>
+              ) : (
+                <div className="table-scroll" style={{ border: '1px solid var(--inst-border)', borderRadius: 10 }}>
+                  <table className="inst-table">
+                    <thead>
+                      <tr>
+                        <th>Exam</th>
+                        <th>Category</th>
+                        <th>Score</th>
+                        <th>Result</th>
+                        <th>Date</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {selected.records.map((r, i) => (
+                        <tr key={`${selected.id}-${i}`}>
+                          <td style={{ fontWeight: 600, fontSize: 12.5 }}>{r.label}</td>
+                          <td><span className={CATEGORY_BADGE[r.category]}>{r.category}</span></td>
+                          <td>
+                            <span className={scoreBg(r.percentage)}>{r.percentage}%</span>
+                            <div style={{ fontSize: 10, color: 'var(--inst-text-muted)', marginTop: 2 }}>{r.score}/{r.total} · {r.duration}</div>
+                          </td>
+                          <td>
+                            <span className={`inst-badge ${r.passed ? 'inst-badge-success' : 'inst-badge-danger'}`}>
+                              {r.passed ? 'Passed' : 'Failed'}
+                            </span>
+                          </td>
+                          <td style={{ fontSize: 11.5, color: 'var(--inst-text-muted)', whiteSpace: 'nowrap' }}>
+                            {new Date(r.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            <div className="inst-modal-footer">
+              <span style={{ marginRight: 'auto', fontSize: 12, color: 'var(--inst-text-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <ClipboardList size={14} />
+                Total exam attempts: <strong style={{ color: 'var(--inst-text)' }}>{totalAttempts(selected.attempts)}</strong>
+              </span>
+              <button className="inst-btn inst-btn-secondary" onClick={() => setSelected(null)}>Close</button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

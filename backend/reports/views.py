@@ -190,6 +190,22 @@ class StudentMonitorView(APIView):
                 relative_time(last_attempt.created_at, timezone.now()) if last_attempt else 'Never'
             )
 
+            # Bawat record = isang exam attempt (pinakabago muna).
+            # Ipapakita ito sa popup pag kinlick ang student row.
+            records = [
+                {
+                    'label': a.label,
+                    'category': a.category,
+                    'score': a.score,
+                    'total': a.total,
+                    'percentage': a.percentage,
+                    'passed': a.passed,
+                    'duration': f'{round(a.time_taken_seconds / 60)} min',
+                    'date': a.created_at,
+                }
+                for a in user_attempts.order_by('-created_at')
+            ]
+
             students.append({
                 'id': user.id,
                 'name': user.name,
@@ -198,6 +214,7 @@ class StudentMonitorView(APIView):
                 'scores': scores,
                 'attempts': attempt_counts,
                 'lastActive': last_active,
+                'records': records,
             })
 
         # subject_breakdown shape: {"Topic": {"correct": 3, "total": 5}, ...}
