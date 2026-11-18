@@ -4,7 +4,6 @@ import { reportApi } from '../../api/reportApi';
 import UserAvatar from '../../components/UserAvatar';
 import { PageLoader } from '../../components/ui/Feedback';
 
-const avg = (scores) => Math.round((scores.GenEd + scores.ProfEd + scores.Major) / 3);
 const totalAttempts = (attempts) => attempts.GenEd + attempts.ProfEd + attempts.Major;
 
 const scoreColor = (score) => score >= 80 ? 'var(--inst-success)' : score >= 70 ? 'var(--inst-warning)' : 'var(--inst-danger)';
@@ -53,7 +52,6 @@ export default function StudentMonitorPage() {
     .sort((a, b) => {
       let av, bv;
       if (sortField === 'name') { av = a.name; bv = b.name; }
-      else if (sortField === 'avg') { av = avg(a.scores); bv = avg(b.scores); }
       else { av = a.scores[sortField]; bv = b.scores[sortField]; }
       return sortAsc ? (av > bv ? 1 : -1) : (av < bv ? 1 : -1);
     });
@@ -115,9 +113,6 @@ export default function StudentMonitorPage() {
                     <th onClick={() => toggleSort('Major')} style={{ cursor: 'pointer', userSelect: 'none' }}>
                       <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>Major <SortIcon field="Major" /></span>
                     </th>
-                    <th onClick={() => toggleSort('avg')} style={{ cursor: 'pointer', userSelect: 'none' }}>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>Avg <SortIcon field="avg" /></span>
-                    </th>
                     <th>Total Takes</th>
                   </tr>
                 </thead>
@@ -145,7 +140,6 @@ export default function StudentMonitorPage() {
                             </div>
                           </td>
                         ))}
-                        <td><span style={{ fontWeight: 700, fontSize: 14, color: scoreColor(avg(s.scores)) }}>{avg(s.scores)}%</span></td>
                         <td>
                           <span className="inst-badge inst-badge-blue">{totalAttempts(s.attempts)} total</span>
                         </td>
@@ -153,7 +147,7 @@ export default function StudentMonitorPage() {
 
                       {expanded === s.id && (
                         <tr key={`${s.id}-exp`}>
-                          <td colSpan={6} style={{ background: 'var(--inst-bg)', padding: '16px 20px' }}>
+                          <td colSpan={5} style={{ background: 'var(--inst-bg)', padding: '16px 20px' }}>
                             <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--inst-text-muted)', marginBottom: 12, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                               Full Breakdown — {s.name}
                             </div>
