@@ -784,8 +784,10 @@
   .stats-grid,
   .user-stats-grid,
   .ui-skel-stats { gap: 12px; margin-bottom: 16px; }
-  /* 3-tile grids (instructor dashboard) — pareho ng totoong content: 1 column */
+  /* 3-tile grids (instructor dashboard / admin Student Monitor) —
+     pareho ng totoong content: 1 column */
   .inst-stats-grid.three,
+  .stats-grid.three,
   .ui-skel-stats.three { grid-template-columns: 1fr; }
   .inst-two-col,
   .two-col { gap: 16px; }

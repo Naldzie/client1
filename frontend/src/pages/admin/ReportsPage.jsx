@@ -75,7 +75,7 @@ export default function ReportsPage() {
   };
 
   if (fetching) {
-    return <PageLoader area="admin" title="Student Monitor" label="Loading reports…" stats={4} />;
+    return <PageLoader area="admin" title="Student Monitor" label="Loading reports…" stats={3} />;
   }
 
   const summaryStats = summary ? [
@@ -102,7 +102,7 @@ export default function ReportsPage() {
       <div className="admin-content">
 
         {/* Summary Stats */}
-        <div className="stats-grid" style={{ marginBottom: 20 }}>
+        <div className="stats-grid three" style={{ marginBottom: 20 }}>
           {summaryStats.map(({ label, value, icon: Icon, color }) => (
             <div className="stat-card" key={label}>
               <div className="stat-card-header">
@@ -119,7 +119,7 @@ export default function ReportsPage() {
           <div className="admin-card-header">
             <div>
               <h3>Exam Performance Summary</h3>
-              <p>Per-exam breakdown of submissions, scores, and pass rates</p>
+              <p>Per-exam breakdown of submissions, pass rates, and durations</p>
             </div>
             <div className="stat-card-icon blue"><BarChart2 size={15} /></div>
           </div>

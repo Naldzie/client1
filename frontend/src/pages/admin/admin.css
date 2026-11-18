@@ -325,6 +325,13 @@
   gap: 16px;
   margin-bottom: 24px;
 }
+/* Student Monitor: 3 stat tiles na lang (tinanggal ang Avg. Score) — nasa 3
+   columns para walang bakanteng slot sa dulo. Mas mataas ang specificity kaysa
+   sa generic `.stats-grid` kaya mananalo ito kahit nasa media query. */
+.stats-grid.three { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 640px) {
+  .stats-grid.three { grid-template-columns: 1fr; }
+}
 
 .stat-card {
   background: var(--admin-surface);
